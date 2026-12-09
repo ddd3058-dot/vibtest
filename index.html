@@ -1,0 +1,136 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>BLE 수신 시험</title>
+<style>
+*{box-sizing:border-box}body{font-family:Arial,sans-serif;margin:0;padding:10px;background:#101418;color:#edf2f7}
+h2{font-size:18px;margin:4px 0 8px}
+.panel{background:#1b222a;border:1px solid #303a45;border-radius:8px;padding:10px;margin:8px 0}
+button{height:46px;border-radius:8px;border:1px solid #3a4652;background:#26313b;color:#fff;font-size:16px;font-weight:bold;touch-action:manipulation}
+#bConn{width:100%;background:#2e7d32;border-color:#43a047}
+.row{display:flex;gap:6px;margin-top:8px}.row button{flex:1}
+.row button.on{background:#58c7fa;color:#06202e;border-color:#58c7fa}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td{padding:5px 4px;border-bottom:1px solid #2a333d}td:last-child{text-align:right;font-weight:bold;font-variant-numeric:tabular-nums}
+.ok{color:#7ee787}.bad{color:#ff8a80}.st{font-size:13px;color:#aab7c4;margin-top:6px}
+canvas{width:100%;height:150px;display:block;background:#11171d;border-radius:4px}
+</style></head><body>
+<h2>BLE 수신 시험 (ADXL345)</h2>
+<div class="panel">
+ <button id="bConn" type="button">연결</button>
+ <div class="row">
+  <button type="button" data-m="1" class="on">1배</button><button type="button" data-m="2">2배</button>
+  <button type="button" data-m="3">3배</button><button type="button" data-m="4">4배</button>
+ </div>
+ <div class="row"><button id="bReset" type="button">기록 초기화</button></div>
+ <div class="st" id="st">연결 전</div>
+</div>
+<div class="panel"><table id="tb"></table></div>
+<div class="panel"><canvas id="cv"></canvas><div class="st" id="cvInfo">Z 속도 스펙트럼 Peak (mm/s), 10~1500 Hz · 수신 데이터 확인용</div></div>
+<script>
+const SVC='6e7a0001-5b8e-4c1a-9d6e-7a1b2c3d4e5f', DATA='6e7a0002-5b8e-4c1a-9d6e-7a1b2c3d4e5f', CMD='6e7a0003-5b8e-4c1a-9d6e-7a1b2c3d4e5f';
+const FS=3029.1, DF=FS/4096;
+let dev=null, cmd=null, mult=1, esp=null;
+let t0=0, bytes=0, winBytes=0, winT=0, rateKBs=0;
+// 종류별 조립 상태: 1 스펙트럼, 2 파형, 3 상태
+const asm={1:null,2:null,3:null};
+const cnt={1:{ok:0,bad:0,last:0,gapMax:0},2:{ok:0,bad:0,last:0,gapMax:0},3:{ok:0,bad:0,last:0,gapMax:0}};
+function reset(){
+ t0=performance.now(); bytes=0; winBytes=0; winT=t0; rateKBs=0;
+ for(const k of [1,2,3]){cnt[k]={ok:0,bad:0,last:0,gapMax:0};asm[k]=null;}
+ render();
+}
+function frameDone(type,buf){
+ const c=cnt[type], now=performance.now();
+ c.ok++; if(c.last){const g=now-c.last;if(g>c.gapMax)c.gapMax=g;} c.last=now;
+ if(type===1)drawSpec(new Float32Array(buf.buffer,0,buf.byteLength>>2));
+ else if(type===3)esp=new TextDecoder().decode(buf).split(',');
+}
+function onData(e){
+ const v=e.target.value, n=v.byteLength; if(n<6)return;
+ bytes+=n; winBytes+=n;
+ const type=v.getUint8(0), fid=v.getUint8(1), idx=v.getUint16(2,true), tot=v.getUint16(4,true);
+ if(!cnt[type])return;
+ let a=asm[type];
+ if(idx===0){
+  if(a&&!a.done)cnt[type].bad++;                 // 이전 프레임이 끝나지 않은 채 새 프레임 시작
+  a=asm[type]={fid,tot,next:0,parts:[],len:0,broken:false,done:false};
+ }
+ if(!a){return;}                                  // 중간부터 받은 프레임은 무시
+ if(a.fid!==fid||idx!==a.next||tot!==a.tot){a.broken=true;}
+ const part=new Uint8Array(v.buffer,v.byteOffset+6,n-6);
+ a.parts.push(part.slice()); a.len+=part.length; a.next=idx+1;
+ if(idx===tot-1){
+  a.done=true;
+  if(a.broken){cnt[type].bad++;return;}
+  const out=new Uint8Array(a.len);let o=0;for(const p of a.parts){out.set(p,o);o+=p.length;}
+  frameDone(type,out);
+ }
+}
+async function connect(){
+ const st=document.getElementById('st');
+ if(!navigator.bluetooth){st.textContent='이 브라우저는 Web Bluetooth를 지원하지 않음 (크롬 또는 삼성 인터넷, https 주소 필요)';return;}
+ try{
+  st.textContent='기기 선택 창에서 VIB-ADXL345를 고르세요';
+  dev=await navigator.bluetooth.requestDevice({filters:[{services:[SVC]},{namePrefix:'VIB'}],optionalServices:[SVC]});
+  dev.addEventListener('gattserverdisconnected',()=>{st.textContent='연결 끊김 · [연결]을 다시 누르세요';st.className='st bad';cmd=null;});
+  st.textContent='연결 중...';
+  const srv=await dev.gatt.connect();
+  const s=await srv.getPrimaryService(SVC);
+  const d=await s.getCharacteristic(DATA);
+  cmd=await s.getCharacteristic(CMD);
+  d.addEventListener('characteristicvaluechanged',onData);
+  await d.startNotifications();
+  await setMult(1);
+  reset();
+  st.textContent='연결됨 · '+dev.name; st.className='st ok';
+ }catch(err){st.textContent='연결 실패: '+err.message; st.className='st bad';}
+}
+async function setMult(m){
+ mult=m;
+ document.querySelectorAll('[data-m]').forEach(b=>b.classList.toggle('on',+b.dataset.m===m));
+ if(cmd){try{await cmd.writeValueWithoutResponse(new TextEncoder().encode(String(m)));}catch(_){try{await cmd.writeValue(new TextEncoder().encode(String(m)));}catch(e){}}}
+ reset();
+}
+function render(){
+ const now=performance.now(), el=(now-t0)/1000;
+ if(now-winT>=2000){rateKBs=winBytes/((now-winT)/1000)/1000;winBytes=0;winT=now;}
+ const spec=750/mult, need=(8116+1680)/(spec/1000)/1000+0.5;
+ const E=i=>esp&&esp[i]!==undefined?esp[i]:'--';
+ const cls=(b)=>b?'bad':'ok';
+ const rows=[
+  ['경과 시간',`${Math.floor(el/60)}분 ${Math.floor(el%60)}초`,''],
+  ['배속 / 필요 속도',`${mult}배 / 약 ${need.toFixed(1)} KB/s`,''],
+  ['폰 수신 속도 (2초 평균)',`${rateKBs.toFixed(1)} KB/s`,rateKBs<need*0.9&&el>5?'bad':''],
+  ['스펙트럼 프레임 받음 / 깨짐',`${cnt[1].ok} / ${cnt[1].bad}`,cls(cnt[1].bad)],
+  ['스펙트럼 간격 최대 (목표 '+Math.round(spec)+' ms)',`${Math.round(cnt[1].gapMax)} ms`,cnt[1].gapMax>spec*2?'bad':''],
+  ['파형 프레임 받음 / 깨짐',`${cnt[2].ok} / ${cnt[2].bad}`,cls(cnt[2].bad)],
+  ['상태 프레임 간격 최대 (목표 200 ms)',`${Math.round(cnt[3].gapMax)} ms`,cnt[3].gapMax>1000?'bad':''],
+  ['MTU',E(1),''],
+  ['연결 간격',esp?E(2)+' ms':'--',''],
+  ['ESP32 송신 속도 (5초)',esp?E(11)+' KB/s':'--',''],
+  ['스펙트럼 1개 송신 시간 최대',esp?E(8)+' ms':'--',''],
+  ['송신 재시도 / 포기',esp?`${E(3)} / ${E(4)}`:'--',esp&&+E(4)>0?'bad':''],
+  ['실효 fs (5초)',esp?E(5)+' Hz':'--',''],
+  ['FIFO 최대 / overflow / 재초기화',esp?`${E(12)} / ${E(6)} / ${E(7)}`:'--',esp&&(+E(6)>0||+E(7)>0)?'bad':''],
+  ['ESP32 남은 heap',esp?E(10)+' B':'--',''],
+ ];
+ document.getElementById('tb').innerHTML=rows.map(r=>`<tr><td>${r[0]}</td><td class="${r[2]}">${r[1]}</td></tr>`).join('');
+}
+function drawSpec(a){
+ const c=document.getElementById('cv'),r=c.getBoundingClientRect(),d=window.devicePixelRatio||1;
+ c.width=Math.round(r.width*d);c.height=Math.round(r.height*d);
+ const x=c.getContext('2d');x.setTransform(d,0,0,d,0,0);const w=r.width,h=r.height;
+ x.clearRect(0,0,w,h);
+ const k0=Math.ceil(10/DF), k1=a.length-1;let mx=0.01;
+ for(let k=k0;k<=k1;k++)if(a[k]>mx)mx=a[k];mx*=1.1;
+ x.fillStyle='#aab7c4';x.font='10px Arial';x.fillText(mx.toFixed(2),2,10);x.fillText('1500 Hz',w-42,h-2);
+ x.strokeStyle='#ffc857';x.lineWidth=1.2;x.beginPath();
+ for(let k=k0;k<=k1;k++){const px=w*k/k1,py=h-12-(a[k]/mx)*(h-24);if(k===k0)x.moveTo(px,py);else x.lineTo(px,py);}
+ x.stroke();
+}
+document.getElementById('bConn').addEventListener('click',connect);
+document.getElementById('bReset').addEventListener('click',reset);
+document.querySelectorAll('[data-m]').forEach(b=>b.addEventListener('click',()=>setMult(+b.dataset.m)));
+reset();
+setInterval(render,1000);
+</script></body></html>
