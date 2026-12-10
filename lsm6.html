@@ -1,0 +1,474 @@
+
+<!doctype html><html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>LSM6 Vibration</title>
+<style>
+*{box-sizing:border-box}body{font-family:Arial,sans-serif;margin:0;padding:10px;background:#101418;color:#edf2f7}
+h2{font-size:18px;margin:4px 0 8px}h3{font-size:14px;margin:8px 0 4px}
+.status{font-size:12px;color:#aab7c4;margin-bottom:8px}
+.hd{display:flex;align-items:baseline;justify-content:space-between;gap:8px}.hd .status{margin-bottom:0;white-space:nowrap}
+.panel{background:#1b222a;border:1px solid #303a45;border-radius:8px;padding:8px;margin:8px 0}
+canvas{width:100%;display:block;background:#11171d;border-radius:4px;touch-action:pan-y}
+.trend{height:78px}.wwrap{position:relative}.wave{height:120px}.wbtn{position:absolute;top:3px;right:3px;height:24px;padding:0 10px;background:#26313b;color:#cfd9e3;border:1px solid #3a4652;border-radius:6px;font-size:12px;touch-action:manipulation}.wbtn.man{background:#ffc857;color:#2b1d00;border-color:#ffc857;font-weight:bold}.spectrum{height:180px}
+.values{display:flex;justify-content:center;gap:14px}.value{flex:0 0 auto;font-size:12px;color:#b7c4d0}.nrow{display:flex;align-items:baseline;justify-content:center;gap:6px;white-space:nowrap}.num{display:inline;font-size:26px;font-weight:bold;color:#fff}
+small{color:#9eabb8}
+.modebar{display:flex;gap:8px;align-items:center;justify-content:center;margin-bottom:4px;font-size:12px;color:#aab7c4}
+.modebar button{background:#26313b;color:#cfd9e3;border:1px solid #3a4652;border-radius:6px;padding:6px 14px;font-size:13px}
+.modebar button.on{background:#58c7fa;color:#06202e;border-color:#58c7fa;font-weight:bold}
+.cur{display:flex;gap:8px;align-items:center;margin:6px 0 2px}
+.cur button{width:60px;height:44px;font-size:20px;background:#26313b;color:#cfd9e3;border:1px solid #3a4652;border-radius:6px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+.cur button:active{background:#58c7fa;color:#06202e;border-color:#58c7fa}
+.cur .rd{flex:1;text-align:center;font-size:13px;color:#edf2f7}
+.savebtn{width:100%;height:46px;margin:8px 0 2px;font-size:15px;font-weight:bold;background:#2e7d32;color:#fff;border:1px solid #43a047;border-radius:8px;touch-action:manipulation}.savebtn:active{background:#43a047}
+.sh{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 8px}
+.sh h3{margin:8px 0 4px}
+.ymax{display:flex;align-items:center;gap:6px;font-size:12px;color:#aab7c4;margin:4px 0}
+.ymax input{width:72px;height:32px;background:#11171d;color:#edf2f7;border:1px solid #3a4652;border-radius:6px;padding:0 8px;font-size:16px;text-align:right}
+.ymax input:focus{border-color:#58c7fa;outline:none}
+.ymax button{height:32px;min-width:52px;padding:0 10px;background:#26313b;color:#cfd9e3;border:1px solid #3a4652;border-radius:6px;font-size:13px;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.ymax button.man{background:#ffc857;color:#2b1d00;border-color:#ffc857;font-weight:bold}
+.odrbar{display:flex;gap:8px;margin:2px 0 0}.ob{flex:1;text-align:center;font-size:12px;color:#aab7c4}
+.ob button{width:100%;height:54px;font-size:20px;font-weight:bold;background:#26313b;color:#cfd9e3;border:1px solid #3a4652;border-radius:8px;touch-action:manipulation}
+.ob button.on{background:#58c7fa;color:#06202e;border-color:#58c7fa}.ob div{margin-top:3px}
+.blebtn{width:100%;height:50px;margin:0 0 8px;font-size:17px;font-weight:bold;background:#2e7d32;color:#fff;border:1px solid #43a047;border-radius:8px;touch-action:manipulation}.blebtn:active{background:#43a047}
+</style></head><body>
+<button id="bBle" class="blebtn" type="button" style="display:none">블루투스 연결</button>
+<div class="hd"><h2>LSM6 실시간 진동</h2><div class="status" id="measureState">측정 중</div></div>
+<div class="status" id="status">ESP32 접속 대기 중...</div>
+<div class="status" id="bw"></div>
+<div class="status" id="rate"></div>
+<div class="panel"><div class="odrbar"><div class="ob"><button id="o1920" onclick="setOdr(1920)">750 Hz</button><div id="d1920"></div></div><div class="ob"><button id="o3840" onclick="setOdr(3840)">1500 Hz</button><div id="d3840"></div></div><div class="ob"><button id="o7680" onclick="setOdr(7680)">3000 Hz</button><div id="d7680"></div></div></div><div class="status" id="odrState" style="text-align:center;margin:4px 0 0"></div></div>
+<div class="panel"><div class="values">
+<div class="value"><div class="modebar"><button id="bRms" class="on" onclick="setMode('rms')">Vel rms</button></div><div class="nrow"><span class="num" id="zv">--</span></div></div>
+<div class="value"><div class="modebar"><button id="bPk" onclick="setMode('pk')">Vel Peak</button></div><div class="nrow"><span class="num" id="zv2">--</span></div></div>
+<div class="value"><div class="modebar"><button id="bG" onclick="setMode('g')">g Peak</button></div><div class="nrow"><span class="num" id="zv3">--</span></div></div>
+</div></div>
+<div class="panel"><canvas class="trend" id="cz"></canvas></div>
+<div class="panel"><div class="wwrap"><canvas class="wave" id="wf"></canvas><button id="bWf" type="button" class="wbtn">일시정지</button></div></div>
+<div class="panel"><div class="sh"><h3 id="specTitle">Z축 스펙트럼 rms</h3><div class="ymax"><span>Y max</span><input id="yMaxIn" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" placeholder="자동"><button id="bAuto" type="button" class="">자동</button></div></div><canvas class="spectrum" id="spec"></canvas>
+<div class="cur"><button id="bL" type="button">&#9664;</button><div class="rd" id="curRead">스펙트럼을 터치하세요</div><button id="bR" type="button">&#9654;</button></div>
+<button id="bSave" type="button" class="savebtn" onclick="saveHtml()">현재 화면 저장 (HTML)</button>
+<small id="specInfo">FFT 준비 중</small></div>
+<script>
+// (v22) 보드 설정값: 와이파이 모드는 보드가 페이지를 보낼 때 CFG를 주입, 블루투스 모드(GitHub 페이지)는 연결 직후 'C,' 메시지로 받는다(받기 전 기본값)
+const HAS_CFG=(typeof CFG!=='undefined');
+let FS_HZ=HAS_CFG?CFG.fs:3840, SPEC_MAX_HZ=HAS_CFG?CFG.smax:1500, BW_CUT_HZ=HAS_CFG?CFG.bw:10, ODR_HZ=HAS_CFG?CFG.odr:3840, FFT_N=HAS_CFG?CFG.n:8192;
+const trendN=150, trend=[[],[],[]], AX=['X','Y','Z'], CV=['cx','cy','cz'];
+let maxHz=SPEC_MAX_HZ;
+let ws=null, lastSpec=null, lastTrendAt=0, mode='rms', last=null;
+let DF=FS_HZ/FFT_N;
+let odrCur=ODR_HZ, odrBusy=false, odrSeenBusy=false; // (v17) 현재 ODR(보드가 O 메시지로 알림). (v22) odrSeenBusy: 블루투스 모드에서 변경 중 표시를 본 뒤 완료되면 새 값 적용
+let SPEC_TOP_HZ=Math.round(Math.min(maxHz,FS_HZ/2)); // 표시 상한(문구용)
+const SPEC_LOW_CUT_HZ=10; // 스펙트럼 표시 하한(이 주파수 미만 빈은 그리지 않음, V4 VD_LOW_CUT_HZ와 동일 기준)
+// ---- (v12) Z Time wave Form: 750 ms마다 받은 135 ms 구간을 정지 화면으로 그린다 ----
+let WF_FS=FS_HZ; const WF_SCALE=100, WF_G_SCALE=10000, WF_FRAME_MAX=4000, WF_MIN_Y=0.5, WF_MIN_G=0.01, WF_DEF_MS=135; // 폭은 받은 프레임 길이로 정함(WF_DEF_MS는 데이터 없을 때 제목용)
+let wfSnap=null, wfSnapG=null, wfPaused=false, wfG=null; // 프레임 = 속도 N개 + 가속도 N개 (int16)
+function wfReset(){wfSnap=null;wfSnapG=null;drawWave();}
+function wfPush(buf){
+ if(wfPaused)return; // 일시정지 중에는 새 구간을 버리고 화면을 유지
+ const n=buf.byteLength>>2; if(n<2)return;
+ const dv=new DataView(buf), a=new Float32Array(n), g=new Float32Array(n);
+ for(let i=0;i<n;i++){a[i]=dv.getInt16(2*i,true)/WF_SCALE;g[i]=dv.getInt16(2*(n+i),true)/WF_G_SCALE;}
+ wfSnap=a; wfSnapG=g; drawWave();
+}
+function drawWave(){
+ const c=document.getElementById('wf'); if(!c)return;
+ const r=c.getBoundingClientRect();
+ if(!wfG||Math.abs(r.width-wfG.w)>0.5||Math.abs(r.height-wfG.h)>0.5)wfG=sizeCanvas(c);
+ const {ctx,w,h}=wfG; ctx.clearRect(0,0,w,h);
+ const L=39,R=7,T=16,B=14, pw=w-L-R, ph=h-T-B, mid=T+ph/2;
+ const S=mode==='g'?wfSnapG:wfSnap, n=S?S.length:0, ms=n?Math.round(n*1000/WF_FS):WF_DEF_MS;
+ ctx.strokeStyle='#35414d';ctx.lineWidth=1;
+ for(let i=0;i<=4;i++){const y=T+ph*i/4;ctx.beginPath();ctx.moveTo(L,y);ctx.lineTo(w-R,y);ctx.stroke();}
+ for(let i=0;i<=4;i++){const x=L+pw*i/4;ctx.beginPath();ctx.moveTo(x,T);ctx.lineTo(x,T+ph);ctx.stroke();}
+ ctx.fillStyle='#edf2f7';ctx.font='bold 11px Arial';ctx.fillText(`Z Time wave Form ${mode==='g'?'가속도 (g)':'속도 (mm/s)'} - ${ms}ms`,L,12);
+ ctx.fillStyle='#aab7c4';ctx.font='10px Arial';ctx.fillText('0',L,h-2);ctx.fillText(`${ms} ms`,w-R-36,h-2);
+ if(!n)return;
+ let mx=0; for(let i=0;i<n;i++){const a=Math.abs(S[i]);if(a>mx)mx=a;}
+ const sc=Math.max(mode==='g'?WF_MIN_G:WF_MIN_Y,mx*1.2), f=v=>String(+v.toPrecision(2));
+ ctx.fillStyle='#aab7c4';ctx.fillText(f(sc),2,T+8);ctx.fillText('0',27,mid+3);ctx.fillText('-'+f(sc),2,T+ph);
+ ctx.save();ctx.beginPath();ctx.rect(L,T-1,pw,ph+2);ctx.clip();
+ ctx.strokeStyle='#58c7fa';ctx.lineWidth=1.4;ctx.beginPath();
+ for(let i=0;i<n;i++){const x=L+i*pw/(n-1), y=mid-(S[i]/sc)*(ph/2);if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);}
+ ctx.stroke();ctx.restore();
+}
+(function(){
+ const b=document.getElementById('bWf');
+ b.addEventListener('click',()=>{wfPaused=!wfPaused;b.textContent=wfPaused?'계속':'일시정지';b.classList.toggle('man',wfPaused);});
+})();
+const HOLD_DELAY=400, REP1_MS=120, REP2_AFTER=1500, REP2_MS=100, REP2_STEP=10; // 길게 누름 가속 상수(조정용)
+let curIdx=null, specGeom=null, specDrawn=null, holdTimer=null;
+let yAuto=true, lastAutoMax=1, lastShownMax=1; const yManual={rms:null,pk:null,g:null}; // Y max: 자동/수동(모드별 보관)
+const val=p=>mode==='rms'?p.r:mode==='pk'?p.p:p.g, mlabel=()=>mode==='rms'?'Vel rms':mode==='pk'?'Vel Peak':'g Peak', munit=()=>mode==='g'?'g':'mm/s';
+// g 스펙트럼 환산: 속도 스펙트럼(mm/s)은 (10 Hz 1차 HP + 사다리꼴 적분)을 거친 값 -> 그 이득 G(f)로 나눠 가속도로 되돌린다.
+// G = dt*alpha*cos(w/2)/sqrt(1-2*alpha*cos(w)+alpha^2), w=2*pi*f/fs. g = v[mm/s] / (1000*G*9.80665)
+let accG=null;
+function applyCfg(fs,smax,bw,odr,n){ // (v22) 보드가 보낸 설정값 적용(블루투스: C 메시지, ODR 변경 완료)
+ FS_HZ=fs;SPEC_MAX_HZ=smax;BW_CUT_HZ=bw;ODR_HZ=odr;FFT_N=n;maxHz=smax;DF=fs/n;SPEC_TOP_HZ=Math.round(Math.min(maxHz,FS_HZ/2));WF_FS=fs;accG=null;
+}
+function odrViewReset(){ // (v22) 블루투스 모드 ODR 변경 완료: 페이지를 다시 읽는 대신 숫자·추세·파형·스펙트럼을 비운다(버튼 선택 상태는 유지)
+ last=null;['zv','zv2','zv3'].forEach(id=>{document.getElementById(id).textContent='--';});
+ document.getElementById('bw').textContent='';document.getElementById('rate').textContent='';
+ wfSnap=null;wfSnapG=null;drawWave();for(let i=0;i<3;i++)trend[i].length=0;redrawTrend();
+ lastSpec=null;specDrawn=null;specGeom=null;curIdx=null;updCurRead();sizeCanvas(document.getElementById('spec'));
+ document.getElementById('specInfo').textContent=`스펙트럼 계산 중 · ${SPEC_LOW_CUT_HZ}–${SPEC_TOP_HZ} Hz`;
+ gT=0; // ODR 적용 중 멈춘 시간을 수신간격에 넣지 않음
+}
+function accGain(n){
+ if(accG&&accG.length===n)return accG;
+ const dt=1/FS_HZ, al=1/(1+2*Math.PI*10*dt);
+ accG=new Array(n).fill(0);
+ for(let k=1;k<n;k++){const w=2*Math.PI*k*DF/FS_HZ,D=Math.sqrt(1-2*al*Math.cos(w)+al*al),G=dt*al*Math.max(Math.cos(w/2),0.1)/D;accG[k]=1/(1000*G*9.80665);}
+ return accG;
+}
+function sizeCanvas(c){
+ const r=c.getBoundingClientRect(), d=window.devicePixelRatio||1;
+ c.width=Math.max(1,Math.round(r.width*d)); c.height=Math.max(1,Math.round(r.height*d));
+ const x=c.getContext('2d'); x.setTransform(d,0,0,d,0,0); return {ctx:x,w:r.width,h:r.height};
+}
+function drawLine(id,arr,label){
+ const c=document.getElementById(id),{ctx,w,h}=sizeCanvas(c);
+ ctx.clearRect(0,0,w,h); ctx.strokeStyle='#35414d';ctx.lineWidth=1;
+ for(let i=1;i<=3;i++){let y=8+(h-22)*i/3;ctx.beginPath();ctx.moveTo(35,y);ctx.lineTo(w-5,y);ctx.stroke();}
+ let max=mode==='g'?0.05:1;for(const p of arr)max=Math.max(max,val(p)*1.15);
+ ctx.fillStyle='#edf2f7';ctx.font='bold 11px Arial';ctx.fillText(label,38,13);
+ ctx.fillStyle='#aab7c4';ctx.font='10px Arial';ctx.fillText(max.toFixed(mode==='g'?(max<1?3:2):(max<10?1:0)),2,13);ctx.fillText('0',19,h-13);
+ ctx.fillText('-30 s',35,h-2);ctx.fillText('now',w-28,h-2);
+ if(arr.length<2)return;
+ ctx.strokeStyle='#58c7fa';ctx.lineWidth=1.8;ctx.beginPath();
+ arr.forEach((p,i)=>{const x=35+i*(w-42)/(trendN-1),y=h-16-(val(p)/max)*(h-25);if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);});ctx.stroke();
+}
+function drawSpectrum(a){
+ const c=document.getElementById('spec'),{ctx,w,h}=sizeCanvas(c);
+ ctx.clearRect(0,0,w,h);const L=39,R=7,T=8,B=24, pw=w-L-R,ph=h-T-B;
+ ctx.strokeStyle='#35414d';ctx.lineWidth=1;
+ for(let i=0;i<=5;i++){let x=L+pw*i/5;ctx.beginPath();ctx.moveTo(x,T);ctx.lineTo(x,T+ph);ctx.stroke();ctx.fillStyle='#aab7c4';ctx.font='10px Arial';ctx.fillText(String(i*maxHz/5|0),x-10,h-7);}
+ const kCut=Math.min(Math.max(0,Math.ceil(SPEC_LOW_CUT_HZ/DF-1e-9)),a.length-1);
+ let max=0;for(let i=kCut;i<a.length;i++)if(a[i]>max)max=a[i];max=Math.max(max,mode==='g'?0.001:0.01)*1.1;
+ lastAutoMax=max; if(!yAuto)max=getManual(); lastShownMax=max;
+ for(let i=0;i<=4;i++){let y=T+ph*i/4;ctx.beginPath();ctx.moveTo(L,y);ctx.lineTo(w-R,y);ctx.stroke();ctx.fillStyle='#aab7c4';ctx.fillText((max*(1-i/4)).toFixed(mode==='g'?(max<0.1?4:max<1?3:2):(max<1?2:1)),1,y+3);}
+ const maxIndex=Math.min(a.length-1,Math.floor(maxHz/DF));
+ ctx.save();ctx.beginPath();ctx.rect(L,T-1,pw,ph+3);ctx.clip();
+ ctx.strokeStyle='#ffc857';ctx.lineWidth=1.4;ctx.beginPath();
+ let over=false;
+ for(let k=kCut;k<=maxIndex;k++){if(a[k]>max)over=true;const x=L+pw*k/maxIndex,y=T+ph-(a[k]/max)*ph;if(k===kCut)ctx.moveTo(x,y);else ctx.lineTo(x,y);}ctx.stroke();
+ ctx.restore();
+ if(!yAuto&&over){ctx.save();ctx.fillStyle='#ff5a5a';ctx.font='bold 10px Arial';ctx.textAlign='right';ctx.fillText('▲ 초과',w-R-3,T+11);ctx.restore();}
+ updYUI(max);
+ specGeom={L,T,pw,ph,maxIndex,kCut};specDrawn=a;
+ if(curIdx!==null){
+  curIdx=Math.max(0,Math.min(curIdx,maxIndex));
+  const cx=L+pw*curIdx/maxIndex;
+  ctx.save();ctx.strokeStyle='#dc143c';ctx.globalAlpha=0.9;ctx.lineWidth=1.2;
+  ctx.beginPath();ctx.moveTo(cx,T);ctx.lineTo(cx,T+ph);ctx.stroke();ctx.restore();
+ }
+ updCurRead();
+}
+function updCurRead(){
+ const el=document.getElementById('curRead');
+ if(curIdx===null||!specDrawn){el.textContent='스펙트럼을 터치하세요';return;}
+ el.textContent=curIdx<specGeom.kCut?`${(curIdx*DF).toFixed(2)} Hz | -- (${SPEC_LOW_CUT_HZ} Hz 이하 제외)`:`${(curIdx*DF).toFixed(2)} Hz | ${mlabel()} ${specDrawn[curIdx].toFixed(mode==='g'?4:3)} ${munit()}`;
+}
+function redrawNums(){
+ if(!last)return;
+ document.getElementById('zv').textContent=last.r.toFixed(2);
+ document.getElementById('zv2').textContent=last.p.toFixed(2);
+ document.getElementById('zv3').textContent=last.g.toFixed(3);
+}
+function redrawTrend(){drawLine('cz',trend[2],`${AX[2]} ${mode==='g'?'가속도':'속도'} ${mlabel()} 추세`);}
+function redrawSpec(){
+ document.getElementById('specTitle').textContent=`Z축 스펙트럼 ${mlabel()}`;
+ if(lastSpec){
+  if(mode==='g'){const g=accGain(lastSpec.length);drawSpectrum(lastSpec.map((v,i)=>v*g[i]));}
+  else{const k=mode==='rms'?Math.SQRT1_2:1;drawSpectrum(lastSpec.map(v=>v*k));}
+ }
+}
+function setMode(m){
+ mode=m;
+ document.getElementById('bRms').classList.toggle('on',m==='rms');
+ document.getElementById('bPk').classList.toggle('on',m==='pk');
+ document.getElementById('bG').classList.toggle('on',m==='g');
+ redrawNums();redrawTrend();redrawSpec();drawWave();
+}
+const ODRS=[1920,3840,7680], ODR_SPEC_N={1920:4096,3840:8192,7680:8192}; // 펌웨어 specNFor()와 같은 규칙. 버튼 글자 = Fmax(ODR/2.56)
+function showOdr(){
+ ODRS.forEach(h=>{
+  document.getElementById('o'+h).classList.toggle('on',h===odrCur);
+  const fsE=h*(FS_HZ/ODR_HZ); // 현재 실효 fs/공칭 비율을 다른 ODR에도 적용한 추정 fs
+  document.getElementById('d'+h).textContent=`Δf ${(fsE/ODR_SPEC_N[h]).toFixed(2)} Hz`;
+ });
+ document.getElementById('odrState').textContent=odrBusy?'센서 적용 중 · 잠시 대기 (측정값 정지)':'';
+}
+function setOdr(h){
+ if(odrBusy||h===odrCur)return;
+ linkSend('O,'+h);
+}
+function connect(){
+ const proto=location.protocol==='https:'?'wss':'ws';
+ ws=new WebSocket(`${proto}://${location.hostname}:81/`);ws.binaryType='arraybuffer';
+ ws.onopen=()=>{document.getElementById('status').textContent='Wi-Fi 연결됨 · 실시간 데이터 수신 중';};
+ ws.onclose=()=>{document.getElementById('status').textContent='연결 끊김 · 재접속 중';setTimeout(connect,1000);};
+ ws.onerror=()=>ws.close();
+ ws.onmessage=e=>handleMsg(e.data);
+}
+// (v22) 수신 메시지 처리(와이파이 WebSocket·블루투스 공통). data = 문자열 또는 ArrayBuffer
+function handleMsg(data){
+  if(typeof data!=='string'){
+   if(data.byteLength<WF_FRAME_MAX){wfPush(data);return;} // 짧은 바이너리 = 파형 프레임(약 0.8 KB), 8 KB급 = 스펙트럼
+   lastSpec=Array.from(new Float32Array(data));redrawSpec();
+   document.getElementById('specInfo').textContent=`갱신 ${new Date().toLocaleTimeString()} · Δf ${DF.toFixed(2)} Hz · ${SPEC_LOW_CUT_HZ}–${SPEC_TOP_HZ} Hz`;
+   return;
+  }
+  const s=data;
+  if(s.startsWith('T,')){
+   const p=s.split(',');if(p.length<8)return; // T,Z Peak,Z rms,Z g Peak,overflow,reinit,BW Peak,BW rms
+   const t=Date.now();
+   const pn=performance.now();if(gT){const g=pn-gT;if(g>gMax)gMax=g;if(g>1000)gSlow++;}gT=pn;
+   trend[2].push({t,p:+p[1],r:+p[2],g:+p[3]});if(trend[2].length>trendN)trend[2].shift();
+   last={p:+p[1],r:+p[2],g:+p[3]};
+   if(p.length>=8){const bp=+p[6],br=+p[7],d=bp-last.p;document.getElementById('bw').textContent=isFinite(bp)?`BW 2차 ${BW_CUT_HZ.toFixed(1)} Hz · Z Peak ${bp.toFixed(2)} · rms ${br.toFixed(2)} · FFT Peak 대비 ${d>=0?'+':''}${d.toFixed(2)}`:'';}
+   if(p.length>=11){const fs=+p[8],fm=+p[9],br=+p[10];document.getElementById('rate').textContent=isFinite(fs)?`실효 fs ${fs.toFixed(1)} Hz · ${FS_HZ.toFixed(1)}/fs ${(FS_HZ/fs).toFixed(4)} · FIFO 최대 ${fm} · CTRL1 ${br>=0?'0x'+br.toString(16).toUpperCase().padStart(2,'0'):'--'}`:'';}
+   redrawNums();redrawTrend();
+   document.getElementById('status').textContent=`연결됨 · FIFO overflow 표시 ${p[4]} · 센서 재초기화 ${p[5]} · 수신간격 최대 ${Math.round(Math.max(gMax,gShown))} ms · 1초 초과 ${gSlow}회`;
+  }else if(s.startsWith('S,')){
+   const p=s.split(',');lastSpec=p.slice(2).map(Number);redrawSpec();
+   document.getElementById('specInfo').textContent=`갱신 ${new Date().toLocaleTimeString()} · Δf ${DF.toFixed(2)} Hz · ${SPEC_LOW_CUT_HZ}–${SPEC_TOP_HZ} Hz`;
+  }else if(s.startsWith('O,')){
+   const p=s.split(','),h=+p[1],b=p[2]==='1',f=+p[3],sn=+p[4];
+   odrCur=h;odrBusy=b;showOdr();
+   if(USE_BLE){ // (v22) 블루투스: 페이지를 다시 읽지 않고(연결 유지) O 메시지의 값을 바로 적용
+    if(b)odrSeenBusy=true;
+    else if(odrSeenBusy||h!==ODR_HZ||Math.abs(f-FS_HZ)>0.05||sn!==FFT_N){
+     odrSeenBusy=false;
+     if(f>0&&sn>0){applyCfg(f,h/2.56,BW_CUT_HZ,h,sn);odrViewReset();showOdr();}
+    }
+   }else if(!b&&(h!==ODR_HZ||Math.abs(f-FS_HZ)>0.05||sn!==FFT_N))location.reload(); // 와이파이: 변경 완료 시 페이지 주입값(CFG)을 새로 받는다
+  }else if(s.startsWith('R,')){
+   const running=s.substring(2)==='1';
+   document.getElementById('measureState').textContent=running?'측정 중':'정지';
+   if(running){wfSnap=null;wfSnapG=null;drawWave();for(let i=0;i<3;i++)trend[i].length=0;lastSpec=null;curIdx=null;updCurRead();redrawTrend();document.getElementById('specInfo').textContent=`스펙트럼 계산 중 · ${SPEC_LOW_CUT_HZ}–${SPEC_TOP_HZ} Hz`;}
+  }else if(s.startsWith('C,')){ // (v22, 블루투스) 보드 설정값: C,fs,스펙트럼 상한,BW 컷,ODR,스펙트럼 FFT 점수
+   const c=s.split(',');
+   if(c.length>=6&&+c[1]>0&&+c[2]>0&&+c[5]>0){applyCfg(+c[1],+c[2],+c[3],+c[4],+c[5]);showOdr();}
+  }
+}
+const yFmt=v=>String(+v.toPrecision(3));
+function getManual(){
+ if(yManual[mode]===null){
+  if(mode==='g')yManual.g=lastAutoMax; // g는 속도 모드와 환산 관계가 없어 현재 자동 최대값으로 시작
+  else{const o=mode==='rms'?'pk':'rms';yManual[mode]=yManual[o]!==null?yManual[o]*(mode==='rms'?Math.SQRT1_2:Math.SQRT2):lastAutoMax;}
+ }
+ return yManual[mode];
+}
+function updYUI(shown){
+ const b=document.getElementById('bAuto'),inp=document.getElementById('yMaxIn');
+ b.textContent=yAuto?'자동':'수동';b.classList.toggle('man',!yAuto);
+ if(document.activeElement!==inp)inp.value=yFmt(shown);
+}
+(function(){
+ const inp=document.getElementById('yMaxIn'),b=document.getElementById('bAuto');
+ inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();inp.blur();}});
+ inp.addEventListener('change',()=>{
+  const v=parseFloat(inp.value.replace(',','.'));
+  if(isFinite(v)&&v>0&&v<=100000){yManual[mode]=v;yAuto=false;}
+  redrawSpec();
+  inp.value=yFmt(yAuto?lastAutoMax:yManual[mode]);
+ });
+ b.addEventListener('click',()=>{
+  if(yAuto){yManual[mode]=lastAutoMax;yAuto=false;}else yAuto=true;
+  inp.blur();redrawSpec();
+ });
+})();
+function setCursorFromX(x){
+ if(!specGeom||!lastSpec)return;
+ const g=specGeom;
+ curIdx=Math.max(0,Math.min(g.maxIndex,Math.round((x-g.L)/g.pw*g.maxIndex)));
+ redrawSpec();
+}
+function moveCursor(n){
+ if(curIdx===null||!specGeom||!lastSpec)return false;
+ const nk=Math.max(0,Math.min(specGeom.maxIndex,curIdx+n));
+ if(nk===curIdx)return false;
+ curIdx=nk;redrawSpec();return true;
+}
+(function(){
+ const c=document.getElementById('spec');let drag=false;
+ const xOf=e=>e.clientX-c.getBoundingClientRect().left;
+ c.addEventListener('pointerdown',e=>{
+  if(e.pointerType==='mouse'&&e.button!==0)return;
+  drag=true;try{c.setPointerCapture(e.pointerId);}catch(_){}
+  setCursorFromX(xOf(e));
+ });
+ c.addEventListener('pointermove',e=>{if(drag)setCursorFromX(xOf(e));});
+ const end=()=>{drag=false;};
+ c.addEventListener('pointerup',end);c.addEventListener('pointercancel',end);c.addEventListener('lostpointercapture',end);
+})();
+function holdStop(){if(holdTimer!==null){clearTimeout(holdTimer);holdTimer=null;}}
+function holdStart(dir,e){
+ if(e.pointerType==='mouse'&&e.button!==0)return;
+ e.preventDefault();holdStop();
+ try{e.currentTarget.setPointerCapture(e.pointerId);}catch(_){}
+ if(!moveCursor(dir))return;
+ const t0=performance.now();
+ const tick=()=>{
+  const fast=(performance.now()-t0)>=REP2_AFTER;
+  if(!moveCursor(dir*(fast?REP2_STEP:1))){holdStop();return;}
+  holdTimer=setTimeout(tick,fast?REP2_MS:REP1_MS);
+ };
+ holdTimer=setTimeout(tick,HOLD_DELAY);
+}
+['bL','bR'].forEach((id,i)=>{
+ const b=document.getElementById(id),dir=i===0?-1:1;
+ b.addEventListener('pointerdown',e=>holdStart(dir,e));
+ ['pointerup','pointercancel','lostpointercapture'].forEach(t=>b.addEventListener(t,holdStop));
+ b.addEventListener('contextmenu',e=>e.preventDefault());
+});
+window.addEventListener('blur',holdStop);
+document.addEventListener('visibilitychange',holdStop);
+window.addEventListener('resize',()=>{redrawTrend();redrawSpec();wfG=null;drawWave();});
+let gT=0,gMax=0,gShown=0,gSlow=0; // T 메시지 도착 간격 진단
+setInterval(()=>{gShown=gMax;gMax=0;},10000);
+
+// ---- (v21) 저장: 현재 숫자 + 스펙트럼을 HTML 한 파일로 폰에 내려받는다 ----
+const SAVE_CSS='*{box-sizing:border-box}body{font-family:Arial,sans-serif;margin:0;padding:10px;background:#101418;color:#edf2f7}'
++'h2{font-size:18px;margin:4px 0 8px}h3{font-size:14px;margin:8px 0 4px}.status{font-size:12px;color:#aab7c4;margin-bottom:4px}'
++'.panel{background:#1b222a;border:1px solid #303a45;border-radius:8px;padding:8px;margin:8px 0}'
++'canvas{width:100%;height:180px;display:block;background:#11171d;border-radius:4px;touch-action:pan-y}'
++'.values{display:flex;justify-content:center;gap:14px}.value{flex:0 0 auto;font-size:12px;color:#b7c4d0;text-align:center}'
++'.lab{display:inline-block;padding:6px 14px;margin-bottom:4px;border:1px solid #3a4652;border-radius:6px;background:#26313b;color:#cfd9e3;font-size:13px}'
++'.lab.on{background:#58c7fa;color:#06202e;border-color:#58c7fa;font-weight:bold}.num{font-size:26px;font-weight:bold;color:#fff}'
++'.cur{display:flex;gap:8px;align-items:center;margin:6px 0 2px}'
++'.cur button{width:60px;height:44px;font-size:20px;background:#26313b;color:#cfd9e3;border:1px solid #3a4652;border-radius:6px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation}'
++'.cur button:active{background:#58c7fa;color:#06202e;border-color:#58c7fa}.cur .rd{flex:1;text-align:center;font-size:13px;color:#edf2f7}small{color:#9eabb8}';
+// 저장 파일 안에서 도는 코드(함수 원문을 그대로 파일에 넣는다). 이 함수 안에는 바깥 변수를 쓰지 않는다.
+function savedMain(D){
+ const c=document.getElementById('spec'),rd=document.getElementById('curRead');
+ let cur=D.cur,geom=null,hold=null;
+ function size(){const r=c.getBoundingClientRect(),d=window.devicePixelRatio||1;c.width=Math.max(1,Math.round(r.width*d));c.height=Math.max(1,Math.round(r.height*d));const x=c.getContext('2d');x.setTransform(d,0,0,d,0,0);return{ctx:x,w:r.width,h:r.height};}
+ function draw(){
+  const{ctx,w,h}=size(),L=39,R=7,T=8,B=24,pw=w-L-R,ph=h-T-B,a=D.spec,max=D.ymax,mi=D.mi,kc=D.kc;
+  ctx.clearRect(0,0,w,h);ctx.strokeStyle='#35414d';ctx.lineWidth=1;
+  for(let i=0;i<=5;i++){const x=L+pw*i/5;ctx.beginPath();ctx.moveTo(x,T);ctx.lineTo(x,T+ph);ctx.stroke();ctx.fillStyle='#aab7c4';ctx.font='10px Arial';ctx.fillText(String(i*D.maxHz/5|0),x-10,h-7);}
+  for(let i=0;i<=4;i++){const y=T+ph*i/4;ctx.beginPath();ctx.moveTo(L,y);ctx.lineTo(w-R,y);ctx.stroke();ctx.fillStyle='#aab7c4';ctx.fillText((max*(1-i/4)).toFixed(D.isG?(max<0.1?4:max<1?3:2):(max<1?2:1)),1,y+3);}
+  ctx.save();ctx.beginPath();ctx.rect(L,T-1,pw,ph+3);ctx.clip();ctx.strokeStyle='#ffc857';ctx.lineWidth=1.4;ctx.beginPath();
+  let over=false;
+  for(let k=kc;k<=mi;k++){if(a[k]>max)over=true;const x=L+pw*k/mi,y=T+ph-(a[k]/max)*ph;if(k===kc)ctx.moveTo(x,y);else ctx.lineTo(x,y);}
+  ctx.stroke();ctx.restore();
+  if(D.manual&&over){ctx.save();ctx.fillStyle='#ff5a5a';ctx.font='bold 10px Arial';ctx.textAlign='right';ctx.fillText('\u25B2 \uCD08\uACFC',w-R-3,T+11);ctx.restore();}
+  geom={L:L,pw:pw,mi:mi};
+  if(cur!==null){cur=Math.max(0,Math.min(cur,mi));const cx=L+pw*cur/mi;ctx.save();ctx.strokeStyle='#dc143c';ctx.globalAlpha=0.9;ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(cx,T);ctx.lineTo(cx,T+ph);ctx.stroke();ctx.restore();}
+  if(cur===null)rd.textContent='\uC2A4\uD399\uD2B8\uB7FC\uC744 \uD130\uCE58\uD558\uC138\uC694';
+  else rd.textContent=cur<kc?(cur*D.df).toFixed(2)+' Hz | -- ('+D.low+' Hz \uC774\uD558 \uC81C\uC678)':(cur*D.df).toFixed(2)+' Hz | '+D.label+' '+a[cur].toFixed(D.isG?4:3)+' '+D.unit;
+ }
+ function setX(x){if(!geom)return;cur=Math.max(0,Math.min(geom.mi,Math.round((x-geom.L)/geom.pw*geom.mi)));draw();}
+ function move(n){if(cur===null||!geom)return false;const k=Math.max(0,Math.min(geom.mi,cur+n));if(k===cur)return false;cur=k;draw();return true;}
+ let drag=false;const xOf=e=>e.clientX-c.getBoundingClientRect().left;
+ c.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button!==0)return;drag=true;try{c.setPointerCapture(e.pointerId);}catch(_){}setX(xOf(e));});
+ c.addEventListener('pointermove',e=>{if(drag)setX(xOf(e));});
+ const end=()=>{drag=false;};c.addEventListener('pointerup',end);c.addEventListener('pointercancel',end);c.addEventListener('lostpointercapture',end);
+ function hs(){if(hold!==null){clearTimeout(hold);hold=null;}}
+ function hb(dir,e){
+  if(e.pointerType==='mouse'&&e.button!==0)return;e.preventDefault();hs();
+  try{e.currentTarget.setPointerCapture(e.pointerId);}catch(_){}
+  if(!move(dir))return;const t0=performance.now();
+  const tick=()=>{const fast=(performance.now()-t0)>=1500;if(!move(dir*(fast?10:1))){hs();return;}hold=setTimeout(tick,fast?100:120);};
+  hold=setTimeout(tick,400);
+ }
+ ['bL','bR'].forEach((id,i)=>{const b=document.getElementById(id),dir=i===0?-1:1;b.addEventListener('pointerdown',e=>hb(dir,e));['pointerup','pointercancel','lostpointercapture'].forEach(t=>b.addEventListener(t,hs));b.addEventListener('contextmenu',e=>e.preventDefault());});
+ window.addEventListener('resize',draw);draw();
+}
+let saveBusy=false;
+function saveMsg(t){const b=document.getElementById('bSave');b.textContent=t;setTimeout(()=>{b.textContent='현재 화면 저장 (HTML)';},1800);}
+function saveHtml(){
+ if(!last||!specDrawn||!specGeom){saveMsg('저장할 데이터 없음 (스펙트럼 계산 대기)');return;}
+ const d=new Date(),p2=n=>String(n).padStart(2,'0');
+ const ymd=`${d.getFullYear()}${p2(d.getMonth()+1)}${p2(d.getDate())}`,hms=`${p2(d.getHours())}${p2(d.getMinutes())}${p2(d.getSeconds())}`;
+ const tl=`${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())} ${p2(d.getHours())}:${p2(d.getMinutes())}:${p2(d.getSeconds())}`;
+ const tag=mode==='rms'?'Vel-rms':mode==='pk'?'Vel-Peak':'g-Peak';
+ const fmax=Math.round(odrCur/2.56);
+ const D={label:mlabel(),unit:munit(),isG:mode==='g',df:DF,low:SPEC_LOW_CUT_HZ,maxHz:maxHz,mi:specGeom.maxIndex,kc:specGeom.kCut,ymax:lastShownMax,manual:!yAuto,cur:curIdx,spec:Array.from(specDrawn,v=>+v.toPrecision(5))};
+ const lab=(m,t,v)=>`<div class="value"><div class="lab${mode===m?' on':''}">${t}</div><div class="num">${v}</div></div>`;
+ const html='<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"><title>vib '+tl+' '+tag+'</title><style>'+SAVE_CSS+'</style></head><body>'
+ +'<h2>진동 측정 저장</h2><div class="status">저장 시각 '+tl+'</div>'
+ +'<div class="status">선택: '+mlabel()+' · Fmax '+fmax+' Hz · 실효 fs '+FS_HZ.toFixed(1)+' Hz · Δf '+DF.toFixed(2)+' Hz</div>'
+ +'<div class="panel"><div class="values">'+lab('rms','Vel rms (mm/s)',last.r.toFixed(2))+lab('pk','Vel Peak (mm/s)',last.p.toFixed(2))+lab('g','g Peak (g)',last.g.toFixed(3))+'</div></div>'
+ +'<div class="panel"><h3>Z축 스펙트럼 '+mlabel()+'</h3><canvas id="spec"></canvas>'
+ +'<div class="cur"><button id="bL" type="button">&#9664;</button><div class="rd" id="curRead"></div><button id="bR" type="button">&#9654;</button></div>'
+ +'<small>'+SPEC_LOW_CUT_HZ+'–'+SPEC_TOP_HZ+' Hz 표시 · 저장 순간의 값(이후 갱신 안 됨)</small></div>'
+ +'<script>('+savedMain.toString()+')('+JSON.stringify(D)+');<\/script></body></html>';
+ try{
+  const url=URL.createObjectURL(new Blob([html],{type:'text/html'}));
+  const a=document.createElement('a');a.href=url;a.download=`vib_${ymd}_${hms}_${tag}.html`;
+  document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),15000);
+  saveMsg('저장 요청함: vib_'+ymd+'_'+hms+'_'+tag+'.html');
+ }catch(e){saveMsg('저장 실패');}
+}
+// ---- (v22) 접속: 보드 와이파이(http://192.168.4.1)로 열리면 WebSocket, 그 밖(GitHub https)은 블루투스 ----
+const USE_BLE=location.protocol!=='http:';
+const BLE_SVC='6e7a1001-5b8e-4c1a-9d6e-7a1b2c3d4e5f', BLE_DATA='6e7a1002-5b8e-4c1a-9d6e-7a1b2c3d4e5f', BLE_CMD='6e7a1003-5b8e-4c1a-9d6e-7a1b2c3d4e5f';
+let bleDev=null, bleCmd=null, bleUp=false, bleTry=0; const bleAsm={};
+function linkUp(){return USE_BLE?bleUp:(ws!==null&&ws.readyState===1);}
+function linkSend(t){
+ if(USE_BLE){if(bleCmd)bleCmd.writeValue(new TextEncoder().encode(t)).catch(()=>{});}
+ else if(ws&&ws.readyState===1)ws.send(t);
+}
+function bleBtn(show){document.getElementById('bBle').style.display=show?'block':'none';}
+// 조각 머리 6 B = [종류 1:스펙트럼 2:파형 3:텍스트][프레임번호][조각번호 2B][조각수 2B]. 순서대로 모아 완성되면 handleMsg로 넘긴다
+function bleOnData(e){
+ const v=e.target.value,n=v.byteLength;if(n<6)return;
+ const type=v.getUint8(0),fid=v.getUint8(1),idx=v.getUint16(2,true),tot=v.getUint16(4,true);
+ let a=bleAsm[type];
+ if(idx===0)a=bleAsm[type]={fid,tot,next:0,parts:[],len:0,bad:false};
+ if(!a)return;
+ if(a.fid!==fid||idx!==a.next||tot!==a.tot)a.bad=true;
+ const part=new Uint8Array(v.buffer.slice(v.byteOffset+6,v.byteOffset+n));
+ a.parts.push(part);a.len+=part.length;a.next=idx+1;
+ if(idx===tot-1){
+  bleAsm[type]=null;if(a.bad)return;
+  const out=new Uint8Array(a.len);let o=0;for(const p of a.parts){out.set(p,o);o+=p.length;}
+  if(type===3)handleMsg(new TextDecoder().decode(out));else handleMsg(out.buffer);
+ }
+}
+async function bleOpen(){
+ const srv=await bleDev.gatt.connect();
+ const svc=await srv.getPrimaryService(BLE_SVC);
+ const d=await svc.getCharacteristic(BLE_DATA);
+ bleCmd=await svc.getCharacteristic(BLE_CMD);
+ d.addEventListener('characteristicvaluechanged',bleOnData);
+ await d.startNotifications(); // 보드가 이 시점에 C,R,O를 보낸다
+ bleUp=true;bleTry=0;bleBtn(false);
+ document.getElementById('status').textContent='블루투스 연결됨 · '+bleDev.name+' · 실시간 데이터 수신 중';
+}
+function bleLost(e){
+ if(e&&e.target!==bleDev)return; // 다른 보드로 바꿀 때 끊은 이전 보드는 무시
+ bleUp=false;bleCmd=null;for(const k in bleAsm)bleAsm[k]=null;
+ document.getElementById('status').textContent='블루투스 끊김 · 재접속 중';
+ setTimeout(bleRetry,2000);
+}
+async function bleRetry(){
+ if(bleUp||!bleDev)return;
+ try{await bleOpen();}
+ catch(err){
+  if(++bleTry<15){setTimeout(bleRetry,2000);return;}
+  bleBtn(true);document.getElementById('status').textContent='블루투스 재접속 실패 · [블루투스 연결]을 누르세요';
+ }
+}
+async function bleConnect(){
+ const st=document.getElementById('status');
+ if(!navigator.bluetooth){st.textContent='이 브라우저는 블루투스 연결을 지원하지 않습니다 (안드로이드 크롬 사용)';return;}
+ try{
+  st.textContent='목록에서 보드(VIB-LSM6)를 고르세요';
+  const dev=await navigator.bluetooth.requestDevice({filters:[{services:[BLE_SVC]}]});
+  if(bleDev&&bleDev!==dev){try{bleDev.gatt.disconnect();}catch(_){}}
+  if(bleDev!==dev){bleDev=dev;dev.addEventListener('gattserverdisconnected',bleLost);}
+  st.textContent='블루투스 연결 중...';bleTry=0;
+  await bleOpen();
+ }catch(err){st.textContent='블루투스 연결 안 됨: '+err.message;bleBtn(true);}
+}
+showOdr();
+if(USE_BLE){
+ document.getElementById('bBle').addEventListener('click',bleConnect);
+ bleBtn(true);document.getElementById('status').textContent='[블루투스 연결]을 누르고 보드를 고르세요';
+}else connect();
+</script></body></html>
