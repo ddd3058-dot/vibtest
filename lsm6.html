@@ -27,7 +27,7 @@ small{color:#9eabb8}
 .ymax button{height:32px;min-width:52px;padding:0 10px;background:#26313b;color:#cfd9e3;border:1px solid #3a4652;border-radius:6px;font-size:13px;user-select:none;-webkit-user-select:none;touch-action:manipulation}
 .ymax button.man{background:#ffc857;color:#2b1d00;border-color:#ffc857;font-weight:bold}
 .odrbar{display:flex;gap:8px;margin:2px 0 0}.ob{flex:1;text-align:center;font-size:12px;color:#aab7c4}
-.ob button{width:100%;height:54px;font-size:20px;font-weight:bold;background:#26313b;color:#cfd9e3;border:1px solid #3a4652;border-radius:8px;touch-action:manipulation}
+.ob button{width:100%;height:40px;font-size:17px;font-weight:bold;background:#26313b;color:#cfd9e3;border:1px solid #3a4652;border-radius:8px;touch-action:manipulation}
 .ob button.on{background:#58c7fa;color:#06202e;border-color:#58c7fa}.ob div{margin-top:3px}
 .blebtn{width:100%;height:50px;margin:0 0 8px;font-size:17px;font-weight:bold;background:#2e7d32;color:#fff;border:1px solid #43a047;border-radius:8px;touch-action:manipulation}.blebtn:active{background:#43a047}
 /* (v23) 화면 탭·온도 (ADXL345 페이지와 같음) */
@@ -67,22 +67,22 @@ small{color:#9eabb8}
 <div id="tabVib">
 <div class="hd"><h2>LSM6 실시간 진동</h2><span id="tempBadge" style="display:none"></span><div class="status" id="measureState">측정 중</div></div>
 <div class="status" id="status">ESP32 접속 대기 중...</div>
-<div class="status" id="bw"></div>
-<div class="status" id="rate"></div>
 <div class="panel"><div class="odrbar"><div class="ob"><button id="o1920" onclick="setOdr(1920)">750 Hz</button><div id="d1920"></div></div><div class="ob"><button id="o3840" onclick="setOdr(3840)">1500 Hz</button><div id="d3840"></div></div><div class="ob"><button id="o7680" onclick="setOdr(7680)">3000 Hz</button><div id="d7680"></div></div></div><div class="status" id="odrState" style="text-align:center;margin:4px 0 0"></div></div>
 <div class="panel"><div class="values">
 <div class="value"><div class="modebar"><button id="bRms" class="on" onclick="setMode('rms')">Vel rms</button></div><div class="nrow"><span class="num" id="zv">--</span></div></div>
 <div class="value"><div class="modebar"><button id="bPk" onclick="setMode('pk')">Vel Peak</button></div><div class="nrow"><span class="num" id="zv2">--</span></div></div>
 <div class="value"><div class="modebar"><button id="bG" onclick="setMode('g')">g Peak</button></div><div class="nrow"><span class="num" id="zv3">--</span></div></div>
 </div></div>
-<div class="panel"><canvas class="trend" id="cz"></canvas></div>
-<div class="panel"><div class="wwrap"><canvas class="wave" id="wf"></canvas><button id="bWf" type="button" class="wbtn">일시정지</button></div></div>
 <div class="panel"><div class="sh"><h3 id="specTitle">Z축 스펙트럼 rms</h3><div class="ymax"><span>Y max</span><input id="yMaxIn" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" placeholder="자동"><button id="bAuto" type="button" class="">자동</button></div></div><canvas class="spectrum" id="spec"></canvas>
 <div class="zoom"><div class="zrow"><button id="zAll" type="button" class="on">전체</button><button id="zOut" type="button">확대 −</button><button id="zIn" type="button">확대 +</button></div>
 <div class="zrow"><span>시작</span><input id="zLo" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off"><span>~ 끝</span><input id="zHi" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off"><span>Hz</span><button id="zApply" type="button" class="za">적용</button></div></div>
 <div class="cur"><button id="bL" type="button">&#9664;</button><div class="rd" id="curRead">스펙트럼을 터치하세요</div><button id="bR" type="button">&#9654;</button></div>
 <button id="bSave" type="button" class="savebtn" onclick="saveHtml()">현재 화면 저장 (HTML)</button>
 <small id="specInfo">FFT 준비 중</small></div>
+<div class="panel"><canvas class="trend" id="cz"></canvas></div>
+<div class="panel"><div class="wwrap"><canvas class="wave" id="wf"></canvas><button id="bWf" type="button" class="wbtn">일시정지</button></div></div>
+<div class="status" id="bw"></div>
+<div class="status" id="rate"></div>
 </div><!-- /tabVib -->
 <div id="tabTemp">
  <div class="panel tempPanel">
@@ -247,8 +247,7 @@ function drawSpectrum(a){
  const maxIndex=Math.min(a.length-1,Math.floor(maxHz/DF));
  const [vA,vB]=viewIdx(maxIndex),vN=Math.max(1,vB-vA),vSp=(vB-vA)*DF; // (v24) 보이는 빈 범위
  for(let i=0;i<=5;i++){let x=L+pw*i/5;ctx.beginPath();ctx.moveTo(x,T);ctx.lineTo(x,T+ph);ctx.stroke();ctx.fillStyle='#aab7c4';ctx.font='10px Arial';
-  if(!zoom)ctx.fillText(String(i*maxHz/5|0),x-10,h-7);
-  else{const t=zFmt((vA+vN*i/5)*DF,vSp),tw=ctx.measureText(t).width;ctx.fillText(t,Math.max(2,Math.min(x-tw/2,w-tw-1)),h-7);}}
+  const t=zoom?zFmt((vA+vN*i/5)*DF,vSp):String(i*maxHz/5|0),tw=ctx.measureText(t).width;ctx.fillText(t,Math.max(2,Math.min(x-tw/2,w-tw-1)),h-7);} // (v25) 전체 보기도 눈금 가운데 + 끝 숫자 화면 안으로
  const kCut=Math.min(Math.max(0,Math.ceil(SPEC_LOW_CUT_HZ/DF-1e-9)),a.length-1);
  const ks=Math.max(kCut,vA);
  let max=0;if(!zoom){for(let i=kCut;i<a.length;i++)if(a[i]>max)max=a[i];}else{for(let i=ks;i<=vB;i++)if(a[i]>max)max=a[i];}max=Math.max(max,mode==='g'?0.001:0.01)*1.1;
@@ -526,8 +525,7 @@ function savedMain(D){
   let max=D.ymax;if(zm&&!D.manual){let m=0;for(let k=ks;k<=vB;k++)if(a[k]>m)m=a[k];max=Math.max(m,D.isG?0.001:0.01)*1.1;}
   ctx.clearRect(0,0,w,h);ctx.strokeStyle='#35414d';ctx.lineWidth=1;
   for(let i=0;i<=5;i++){const x=L+pw*i/5;ctx.beginPath();ctx.moveTo(x,T);ctx.lineTo(x,T+ph);ctx.stroke();ctx.fillStyle='#aab7c4';ctx.font='10px Arial';
-   if(!zm)ctx.fillText(String(i*D.maxHz/5|0),x-10,h-7);
-   else{const t=zf((vA+vN*i/5)*D.df,vSp),tw=ctx.measureText(t).width;ctx.fillText(t,Math.max(2,Math.min(x-tw/2,w-tw-1)),h-7);}}
+   const t=zm?zf((vA+vN*i/5)*D.df,vSp):String(i*D.maxHz/5|0),tw=ctx.measureText(t).width;ctx.fillText(t,Math.max(2,Math.min(x-tw/2,w-tw-1)),h-7);}
   for(let i=0;i<=4;i++){const y=T+ph*i/4;ctx.beginPath();ctx.moveTo(L,y);ctx.lineTo(w-R,y);ctx.stroke();ctx.fillStyle='#aab7c4';ctx.fillText((max*(1-i/4)).toFixed(D.isG?(max<0.1?4:max<1?3:2):(max<1?2:1)),1,y+3);}
   ctx.save();ctx.beginPath();ctx.rect(L,T-1,pw,ph+3);ctx.clip();ctx.strokeStyle='#ffc857';ctx.lineWidth=1.4;ctx.beginPath();
   let over=false;
