@@ -9,7 +9,7 @@ h2{font-size:18px;margin:4px 0 8px}h3{font-size:14px;margin:8px 0 4px}
 .panel{background:#1b222a;border:1px solid #303a45;border-radius:8px;padding:8px;margin:8px 0}
 canvas{width:100%;display:block;background:#11171d;border-radius:4px;touch-action:pan-y}
 .trend{height:78px}.wwrap{position:relative}.wave{height:120px}.wbtn{position:absolute;top:3px;right:3px;height:24px;padding:0 10px;background:#26313b;color:#cfd9e3;border:1px solid #3a4652;border-radius:6px;font-size:12px;touch-action:manipulation}.wbtn.man{background:#ffc857;color:#2b1d00;border-color:#ffc857;font-weight:bold}.spectrum{height:180px}
-.values{display:flex;justify-content:center;gap:14px}.value{flex:0 0 auto;font-size:12px;color:#b7c4d0}.nrow{display:flex;align-items:baseline;justify-content:center;gap:6px;white-space:nowrap}.num{display:inline;font-size:26px;font-weight:bold;color:#fff}
+.vrow{display:flex;align-items:stretch;gap:8px}.values{flex:1;display:flex;justify-content:flex-start;gap:8px}.vsave{flex:0 0 auto;width:66px;padding:0 2px;font-size:14px;font-weight:bold;background:#2e7d32;color:#fff;border:1px solid #43a047;border-radius:8px;touch-action:manipulation}.vsave:active{background:#43a047}.value{flex:0 0 auto;font-size:12px;color:#b7c4d0}.nrow{display:flex;align-items:baseline;justify-content:center;gap:6px;white-space:nowrap}.num{display:inline;font-size:26px;font-weight:bold;color:#fff}
 small{color:#9eabb8}
 .modebar{display:flex;gap:8px;align-items:center;justify-content:center;margin-bottom:4px;font-size:12px;color:#aab7c4}
 .modebar button{background:#26313b;color:#cfd9e3;border:1px solid #3a4652;border-radius:6px;padding:6px 14px;font-size:13px}
@@ -18,7 +18,6 @@ small{color:#9eabb8}
 .cur button{width:60px;height:44px;font-size:20px;background:#26313b;color:#cfd9e3;border:1px solid #3a4652;border-radius:6px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
 .cur button:active{background:#58c7fa;color:#06202e;border-color:#58c7fa}
 .cur .rd{flex:1;text-align:center;font-size:13px;color:#edf2f7}
-.savebtn{width:100%;height:46px;margin:8px 0 2px;font-size:15px;font-weight:bold;background:#2e7d32;color:#fff;border:1px solid #43a047;border-radius:8px;touch-action:manipulation}.savebtn:active{background:#43a047}
 .sh{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 8px}
 .sh h3{margin:8px 0 4px}
 .ymax{display:flex;align-items:center;gap:6px;font-size:12px;color:#aab7c4;margin:4px 0}
@@ -27,8 +26,8 @@ small{color:#9eabb8}
 .ymax button{height:32px;min-width:52px;padding:0 10px;background:#26313b;color:#cfd9e3;border:1px solid #3a4652;border-radius:6px;font-size:13px;user-select:none;-webkit-user-select:none;touch-action:manipulation}
 .ymax button.man{background:#ffc857;color:#2b1d00;border-color:#ffc857;font-weight:bold}
 .odrbar{display:flex;gap:8px;margin:2px 0 0}.ob{flex:1;text-align:center;font-size:12px;color:#aab7c4}
-.ob button{width:100%;height:40px;font-size:17px;font-weight:bold;background:#26313b;color:#cfd9e3;border:1px solid #3a4652;border-radius:8px;touch-action:manipulation}
-.ob button.on{background:#58c7fa;color:#06202e;border-color:#58c7fa}.ob div{margin-top:3px}
+.ob button{width:100%;height:40px;padding:0;font-size:17px;line-height:0.95;font-weight:bold;background:#26313b;color:#cfd9e3;border:1px solid #3a4652;border-radius:8px;touch-action:manipulation;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:visible}
+.ob button.on{background:#58c7fa;color:#06202e;border-color:#58c7fa}.ob .od{font-size:12px;line-height:1;font-weight:normal}
 .blebtn{width:100%;height:50px;margin:0 0 8px;font-size:17px;font-weight:bold;background:#2e7d32;color:#fff;border:1px solid #43a047;border-radius:8px;touch-action:manipulation}.blebtn:active{background:#43a047}
 /* (v23) 화면 탭·온도 (ADXL345 페이지와 같음) */
 .tabs{display:flex;gap:6px;margin:2px 0 10px}
@@ -51,9 +50,10 @@ small{color:#9eabb8}
 .irBtn.on{background:#d9453d;border-color:#d9453d}
 .tempNumber.dim{color:#7d8996}
 #tempBadge{font-size:15px;font-weight:bold;color:#ffc857;white-space:nowrap}
+/* (v26) Fmax 버튼 안에 ODR·Δf, 숫자 줄 오른쪽 [화면저장], 확대 줄 버튼 33 px, 스펙트럼 정보 줄은 맨 아래 참고 줄로 */
 /* (v24) 스펙트럼 가로 확대 줄 */
 .zrow{display:flex;gap:6px;align-items:center;margin-top:6px}
-.zrow button{flex:1;height:44px;font-size:15px;font-weight:bold;background:#26313b;color:#cfd9e3;border:1px solid #3a4652;border-radius:6px;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.zrow button{flex:1;height:33px;font-size:15px;font-weight:bold;background:#26313b;color:#cfd9e3;border:1px solid #3a4652;border-radius:6px;user-select:none;-webkit-user-select:none;touch-action:manipulation}
 .zrow button:active{background:#58c7fa;color:#06202e;border-color:#58c7fa}.zrow button.on{background:#3a4652;color:#fff}
 .zrow button.za{flex:0 0 auto;padding:0 14px}
 .zrow input{flex:1;width:0;min-width:0;height:40px;background:#11171d;color:#edf2f7;border:1px solid #3a4652;border-radius:6px;padding:0 6px;font-size:16px;text-align:right}
@@ -67,20 +67,20 @@ small{color:#9eabb8}
 <div id="tabVib">
 <div class="hd"><h2>LSM6 실시간 진동</h2><span id="tempBadge" style="display:none"></span><div class="status" id="measureState">측정 중</div></div>
 <div class="status" id="status">ESP32 접속 대기 중...</div>
-<div class="panel"><div class="odrbar"><div class="ob"><button id="o1920" onclick="setOdr(1920)">750 Hz</button><div id="d1920"></div></div><div class="ob"><button id="o3840" onclick="setOdr(3840)">1500 Hz</button><div id="d3840"></div></div><div class="ob"><button id="o7680" onclick="setOdr(7680)">3000 Hz</button><div id="d7680"></div></div></div><div class="status" id="odrState" style="text-align:center;margin:4px 0 0"></div></div>
-<div class="panel"><div class="values">
+<div class="panel"><div class="odrbar"><div class="ob"><button id="o1920" onclick="setOdr(1920)">750 Hz<span class="od" id="d1920"></span></button></div><div class="ob"><button id="o3840" onclick="setOdr(3840)">1500 Hz<span class="od" id="d3840"></span></button></div><div class="ob"><button id="o7680" onclick="setOdr(7680)">3000 Hz<span class="od" id="d7680"></span></button></div></div><div class="status" id="odrState" style="text-align:center;margin:4px 0 0"></div></div>
+<div class="panel vrow"><div class="values">
 <div class="value"><div class="modebar"><button id="bRms" class="on" onclick="setMode('rms')">Vel rms</button></div><div class="nrow"><span class="num" id="zv">--</span></div></div>
 <div class="value"><div class="modebar"><button id="bPk" onclick="setMode('pk')">Vel Peak</button></div><div class="nrow"><span class="num" id="zv2">--</span></div></div>
 <div class="value"><div class="modebar"><button id="bG" onclick="setMode('g')">g Peak</button></div><div class="nrow"><span class="num" id="zv3">--</span></div></div>
-</div></div>
+</div><button id="bSave" type="button" class="vsave" onclick="saveHtml()">화면저장</button></div>
 <div class="panel"><div class="sh"><h3 id="specTitle">Z축 스펙트럼 rms</h3><div class="ymax"><span>Y max</span><input id="yMaxIn" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" placeholder="자동"><button id="bAuto" type="button" class="">자동</button></div></div><canvas class="spectrum" id="spec"></canvas>
 <div class="zoom"><div class="zrow"><button id="zAll" type="button" class="on">전체</button><button id="zOut" type="button">확대 −</button><button id="zIn" type="button">확대 +</button></div>
 <div class="zrow"><span>시작</span><input id="zLo" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off"><span>~ 끝</span><input id="zHi" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off"><span>Hz</span><button id="zApply" type="button" class="za">적용</button></div></div>
 <div class="cur"><button id="bL" type="button">&#9664;</button><div class="rd" id="curRead">스펙트럼을 터치하세요</div><button id="bR" type="button">&#9654;</button></div>
-<button id="bSave" type="button" class="savebtn" onclick="saveHtml()">현재 화면 저장 (HTML)</button>
-<small id="specInfo">FFT 준비 중</small></div>
+</div>
 <div class="panel"><canvas class="trend" id="cz"></canvas></div>
 <div class="panel"><div class="wwrap"><canvas class="wave" id="wf"></canvas><button id="bWf" type="button" class="wbtn">일시정지</button></div></div>
+<div class="status" id="specInfo">FFT 준비 중</div>
 <div class="status" id="bw"></div>
 <div class="status" id="rate"></div>
 </div><!-- /tabVib -->
@@ -562,9 +562,9 @@ function savedMain(D){
  window.addEventListener('resize',draw);draw();
 }
 let saveBusy=false;
-function saveMsg(t){const b=document.getElementById('bSave');b.textContent=t;setTimeout(()=>{b.textContent='현재 화면 저장 (HTML)';},1800);}
+function saveMsg(t){const b=document.getElementById('bSave');b.textContent=t;setTimeout(()=>{b.textContent='화면저장';},1800);} // 네 글자 버튼이라 결과도 짧게
 function saveHtml(){
- if(!last||!specDrawn||!specGeom){saveMsg('저장할 데이터 없음 (스펙트럼 계산 대기)');return;}
+ if(!last||!specDrawn||!specGeom){saveMsg('대기 중');return;}
  const d=new Date(),p2=n=>String(n).padStart(2,'0');
  const ymd=`${d.getFullYear()}${p2(d.getMonth()+1)}${p2(d.getDate())}`,hms=`${p2(d.getHours())}${p2(d.getMinutes())}${p2(d.getSeconds())}`;
  const tl=`${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())} ${p2(d.getHours())}:${p2(d.getMinutes())}:${p2(d.getSeconds())}`;
@@ -591,8 +591,8 @@ function saveHtml(){
   const a=document.createElement('a');a.href=url;a.download=`vib_${ymd}_${hms}_${tag}.html`;
   document.body.appendChild(a);a.click();a.remove();
   setTimeout(()=>URL.revokeObjectURL(url),15000);
-  saveMsg('저장 요청함: vib_'+ymd+'_'+hms+'_'+tag+'.html');
- }catch(e){saveMsg('저장 실패');}
+  saveMsg('저장됨');
+ }catch(e){saveMsg('실패');}
 }
 // ---- (v22) 접속: 보드 와이파이(http://192.168.4.1)로 열리면 WebSocket, 그 밖(GitHub https)은 블루투스 ----
 const USE_BLE=location.protocol!=='http:';
