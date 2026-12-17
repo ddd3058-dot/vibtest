@@ -14,6 +14,36 @@ small{color:#9eabb8}
 .modebar{display:flex;gap:8px;align-items:center;justify-content:center;margin-bottom:4px;font-size:12px;color:#aab7c4}
 .modebar button{background:#26313b;color:#cfd9e3;border:1px solid #3a4652;border-radius:6px;padding:6px 14px;font-size:13px}
 .modebar button.on{background:#58c7fa;color:#06202e;border-color:#58c7fa;font-weight:bold}
+/* (v27) 모드 버튼 높이 통일, g Peak 버튼 안 m/s² 줄 */
+.modebar button{min-height:40px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15}
+.ms{display:block;font-size:10px;font-weight:normal;white-space:nowrap}
+/* (v28) 분석 도구(Harmonic / Sideband / Dual Peak) */
+.arow{display:flex;align-items:center;gap:8px;margin-top:6px}
+.ard{flex:1;min-width:0;font-size:12px;color:#edf2f7;line-height:1.35}
+.atog{height:30px;padding:0 10px;background:#26313b;color:#cfd9e3;border:1px solid #3a4652;border-radius:6px;font-size:12px;white-space:nowrap;touch-action:manipulation}
+.atog.on{border-color:#f39c12;color:#ffd08a}
+.atools button[data-a="harm"].on{background:#f39c12;color:#1b1200;border-color:#f39c12}
+.atools button[data-a="side"].on{background:#ff6fae;color:#2a0016;border-color:#ff6fae}
+.atools button[data-a="dual"].on{background:#2ed3b7;color:#002a23;border-color:#2ed3b7}
+.atgt button.on{background:#58c7fa;color:#06202e;border-color:#58c7fa}
+/* (v27) 비교 탭 */
+#tabCmp{display:none}
+.cp.act{border-color:#58c7fa;box-shadow:inset 0 0 0 1px #58c7fa}
+.chd{display:flex;align-items:center;gap:8px;cursor:pointer}.ct{font-size:15px;font-weight:bold;white-space:nowrap}
+.cp.act .ct::after{content:' ◀▶';color:#58c7fa;font-size:12px}
+.csub{flex:1;min-width:0;font-size:12px;color:#aab7c4;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cload{height:34px;padding:0 12px;background:#2e7d32;color:#fff;border:1px solid #43a047;border-radius:7px;font-size:13px;font-weight:bold;touch-action:manipulation;white-space:nowrap}
+.cmeta{font-size:11px;color:#9eabb8;margin:3px 0 4px;line-height:1.4}.cmeta .warn{color:#ffc857}
+.cvals{display:flex;gap:6px;margin:4px 0}.cv{flex:1;text-align:center;background:#151c23;border:1px solid #2b3540;border-radius:6px;padding:3px 2px}
+.cv.on{border-color:#58c7fa}.cl{font-size:11px;color:#aab7c4}.cv.on .cl{color:#58c7fa;font-weight:bold}
+.cn{font-size:20px;font-weight:bold;color:#fff;line-height:1.15}.cn .ms{color:#cfd9e3}
+.cspec{height:150px}
+.crd{font-size:12.5px;text-align:center;color:#edf2f7;margin-top:4px;min-height:16px}
+.cmodes{display:flex;gap:6px}.cmodes button{flex:1;min-height:40px;background:#26313b;color:#cfd9e3;border:1px solid #3a4652;border-radius:6px;font-size:13px;touch-action:manipulation}
+.cmodes button.on{background:#58c7fa;color:#06202e;border-color:#58c7fa;font-weight:bold}
+.crow{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:6px;flex-wrap:wrap}
+.clink{height:32px;padding:0 12px;background:#26313b;color:#cfd9e3;border:1px solid #3a4652;border-radius:6px;font-size:13px;touch-action:manipulation}
+.clink.on{background:#58c7fa;color:#06202e;border-color:#58c7fa;font-weight:bold}
 .cur{display:flex;gap:8px;align-items:center;margin:6px 0 2px}
 .cur button{width:60px;height:44px;font-size:20px;background:#26313b;color:#cfd9e3;border:1px solid #3a4652;border-radius:6px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
 .cur button:active{background:#58c7fa;color:#06202e;border-color:#58c7fa}
@@ -62,6 +92,7 @@ small{color:#9eabb8}
 <button id="bBle" class="blebtn" type="button" style="display:none">블루투스 연결</button>
 <div class="tabs">
  <button id="tabBtnVib" class="on" type="button" onclick="showTab('vib')">진동</button>
+ <button id="tabBtnCmp" type="button" onclick="showTab('cmp')">비교</button>
  <button id="tabBtnTemp" type="button" onclick="showTab('temp')">온도</button>
 </div>
 <div id="tabVib">
@@ -69,14 +100,19 @@ small{color:#9eabb8}
 <div class="status" id="status">ESP32 접속 대기 중...</div>
 <div class="panel"><div class="odrbar"><div class="ob"><button id="o1920" onclick="setOdr(1920)">750 Hz<span class="od" id="d1920"></span></button></div><div class="ob"><button id="o3840" onclick="setOdr(3840)">1500 Hz<span class="od" id="d3840"></span></button></div><div class="ob"><button id="o7680" onclick="setOdr(7680)">3000 Hz<span class="od" id="d7680"></span></button></div></div><div class="status" id="odrState" style="text-align:center;margin:4px 0 0"></div></div>
 <div class="panel vrow"><div class="values">
-<div class="value"><div class="modebar"><button id="bRms" class="on" onclick="setMode('rms')">Vel rms</button></div><div class="nrow"><span class="num" id="zv">--</span></div></div>
-<div class="value"><div class="modebar"><button id="bPk" onclick="setMode('pk')">Vel Peak</button></div><div class="nrow"><span class="num" id="zv2">--</span></div></div>
-<div class="value"><div class="modebar"><button id="bG" onclick="setMode('g')">g Peak</button></div><div class="nrow"><span class="num" id="zv3">--</span></div></div>
+<div class="value"><div class="modebar"><button id="bRms" onclick="setMode('rms')">Vel rms</button></div><div class="nrow"><span class="num" id="zv">--</span></div></div>
+<div class="value"><div class="modebar"><button id="bPk" class="on" onclick="setMode('pk')">Vel Peak</button></div><div class="nrow"><span class="num" id="zv2">--</span></div></div>
+<div class="value"><div class="modebar"><button id="bG" onclick="setMode('g')">g Peak<span class="ms" id="zv3ms">-- m/s²</span></button></div><div class="nrow"><span class="num" id="zv3">--</span></div></div>
 </div><button id="bSave" type="button" class="vsave" onclick="saveHtml()">화면저장</button></div>
-<div class="panel"><div class="sh"><h3 id="specTitle">Z축 스펙트럼 rms</h3><div class="ymax"><span>Y max</span><input id="yMaxIn" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" placeholder="자동"><button id="bAuto" type="button" class="">자동</button></div></div><canvas class="spectrum" id="spec"></canvas>
+<div class="panel"><div class="sh"><h3 id="specTitle">Z축 스펙트럼 Vel Peak</h3><div class="ymax"><span>Y max</span><input id="yMaxIn" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" placeholder="자동"><button id="bAuto" type="button" class="">자동</button></div></div><canvas class="spectrum" id="spec"></canvas>
 <div class="zoom"><div class="zrow"><button id="zAll" type="button" class="on">전체</button><button id="zOut" type="button">확대 −</button><button id="zIn" type="button">확대 +</button></div>
 <div class="zrow"><span>시작</span><input id="zLo" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off"><span>~ 끝</span><input id="zHi" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off"><span>Hz</span><button id="zApply" type="button" class="za">적용</button></div></div>
 <div class="cur"><button id="bL" type="button">&#9664;</button><div class="rd" id="curRead">스펙트럼을 터치하세요</div><button id="bR" type="button">&#9654;</button></div>
+<div class="arow"><div class="ard" id="aRead"></div><button id="aTog" type="button" class="atog">분석 도구 ▸</button></div>
+<div id="aBox" style="display:none">
+<div class="zrow atools"><button type="button" data-a="harm">Harmonic</button><button type="button" data-a="side">Sideband</button><button type="button" data-a="dual">Dual Peak</button><button type="button" data-a="clr">초기화</button></div>
+<div class="zrow atgt" id="aTgt" style="display:none"><span>◀▶·터치 대상</span><button type="button" data-t="1">기준 1</button><button type="button" data-t="2">기준 2</button></div>
+</div>
 </div>
 <div class="panel"><canvas class="trend" id="cz"></canvas></div>
 <div class="panel"><div class="wwrap"><canvas class="wave" id="wf"></canvas><button id="bWf" type="button" class="wbtn">일시정지</button></div></div>
@@ -84,6 +120,30 @@ small{color:#9eabb8}
 <div class="status" id="bw"></div>
 <div class="status" id="rate"></div>
 </div><!-- /tabVib -->
+<div id="tabCmp">
+<div class="panel cp" id="cpA">
+ <div class="chd"><span class="ct">저장</span><span class="csub" id="cNameA">파일 없음</span><button id="cLoad" type="button" class="cload">파일 불러오기</button><input id="cFile" type="file" accept=".html,.htm,text/html" style="display:none"></div>
+ <div class="cmeta" id="cMetaA">[파일 불러오기]로 화면저장 파일(vib_….html)을 고르세요</div>
+ <div class="cvals" id="cValsA"></div>
+ <canvas class="cspec" id="cSpecA"></canvas>
+ <div class="crd" id="cRdA"></div>
+</div>
+<div class="panel cp act" id="cpB">
+ <div class="chd"><span class="ct">현재</span><span class="csub" id="cNameB">실시간</span></div>
+ <div class="cmeta" id="cMetaB"></div>
+ <div class="cvals" id="cValsB"></div>
+ <canvas class="cspec" id="cSpecB"></canvas>
+ <div class="crd" id="cRdB"></div>
+</div>
+<div class="panel">
+ <div class="cmodes"><button id="cmRms" type="button" onclick="setMode('rms')">Vel rms</button><button id="cmPk" type="button" onclick="setMode('pk')">Vel Peak</button><button id="cmG" type="button" onclick="setMode('g')">g Peak</button></div>
+ <div class="crow"><div class="ymax"><span>Y max</span><input id="cYIn" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off"><button id="cYAuto" type="button">자동</button></div><button id="cLink" type="button" class="clink on">커서 연동</button></div>
+ <div class="zrow"><button id="czAll" type="button" class="on">전체</button><button id="czOut" type="button">확대 −</button><button id="czIn" type="button">확대 +</button></div>
+ <div class="zrow"><span>시작</span><input id="czLo" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off"><span>~ 끝</span><input id="czHi" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off"><span>Hz</span><button id="czApply" type="button" class="za">적용</button></div>
+ <div class="cur"><button id="cL" type="button">&#9664;</button><div class="rd" id="cRdD">스펙트럼을 터치하세요</div><button id="cR" type="button">&#9654;</button></div>
+ <small>스펙트럼(또는 제목)을 터치하면 그쪽이 ◀▶ 대상(파란 테두리) · 커서 연동 = 두 커서가 같은 주파수 · 커서 각각 = 대상만 이동</small>
+</div>
+</div><!-- /tabCmp -->
 <div id="tabTemp">
  <div class="panel tempPanel">
   <div class="tempLabel">보정 물체 온도</div>
@@ -100,20 +160,19 @@ small{color:#9eabb8}
  </div>
 </div>
 <script>
-function showTab(which){ // (v23) 진동/온도 탭 전환
- const isTemp=which==='temp';
- document.getElementById('tabVib').style.display=isTemp?'none':'block';
- document.getElementById('tabTemp').style.display=isTemp?'block':'none';
- document.getElementById('tabBtnVib').classList.toggle('on',!isTemp);
- document.getElementById('tabBtnTemp').classList.toggle('on',isTemp);
- if(!isTemp){redrawTrend();redrawSpec();drawWave();}
+function showTab(which){ // (v23) 진동/온도 탭 전환, (v27) 비교 탭 추가
+ const T={vib:['tabVib','tabBtnVib'],cmp:['tabCmp','tabBtnCmp'],temp:['tabTemp','tabBtnTemp']};
+ for(const k in T){document.getElementById(T[k][0]).style.display=k===which?'block':'none';document.getElementById(T[k][1]).classList.toggle('on',k===which);}
+ cmpOn=which==='cmp';
+ if(which==='vib'){redrawTrend();redrawSpec();drawWave();}
+ if(cmpOn){cmpNums();cmpDraw();}
 }
 // (v22) 보드 설정값: 와이파이 모드는 보드가 페이지를 보낼 때 CFG를 주입, 블루투스 모드(GitHub 페이지)는 연결 직후 'C,' 메시지로 받는다(받기 전 기본값)
 const HAS_CFG=(typeof CFG!=='undefined');
 let FS_HZ=HAS_CFG?CFG.fs:3840, SPEC_MAX_HZ=HAS_CFG?CFG.smax:1500, BW_CUT_HZ=HAS_CFG?CFG.bw:10, ODR_HZ=HAS_CFG?CFG.odr:3840, FFT_N=HAS_CFG?CFG.n:8192;
 const trendN=150, trend=[[],[],[]], AX=['X','Y','Z'], CV=['cx','cy','cz'];
 let maxHz=SPEC_MAX_HZ;
-let ws=null, lastSpec=null, lastTrendAt=0, mode='rms', last=null;
+let ws=null, lastSpec=null, lastTrendAt=0, mode='pk', last=null; // (v27) 시작 모드 Vel Peak
 let lastRawObjectC=NaN, lastAmbientC=NaN, appliedEmissivity=0.95, irOn=false; // (v23) 온도
 let DF=FS_HZ/FFT_N;
 let odrCur=ODR_HZ, odrBusy=false, odrSeenBusy=false; // (v17) 현재 ODR(보드가 O 메시지로 알림). (v22) odrSeenBusy: 블루투스 모드에서 변경 중 표시를 본 뒤 완료되면 새 값 적용
@@ -154,6 +213,71 @@ function drawWave(){
 (function(){
  const b=document.getElementById('bWf');
  b.addEventListener('click',()=>{wfPaused=!wfPaused;b.textContent=wfPaused?'계속':'일시정지';b.classList.toggle('man',wfPaused);});
+})();
+// ---- (v28) 분석 도구: ADXL345 Spectrum Viewer V6의 Harmonic / Sideband / Dual Peak ----
+// 진동 탭과 저장 파일이 같은 코드를 쓴다(저장 파일에는 이 함수 원문을 넣는다). 이 함수 안에는 바깥 변수를 쓰지 않는다.
+// Harmonic = 기준(빨간 커서) 1x~25x, Sideband = 중심 ± n x 간격(n=1~15, 간격 = 두 번째 선 - 중심), Dual Peak = 두 번째 Peak 선 + Δf
+function anaKit(){
+ const COL={harm:'#f39c12',side:'#ff6fae',dual:'#2ed3b7'},NAME={harm:'Harmonic',side:'Sideband',dual:'Dual Peak'};
+ const two=m=>m==='side'||m==='dual';
+ function lines(m,b,s){ // b, s = Hz (s = 두 번째 선, 없으면 null)
+  const o=[];if(!m||b===null)return o;
+  if(m==='harm'){if(b>0)for(let n=1;n<=25;n++)o.push({f:b*n,c:COL.harm,w:1,n:n});return o;}
+  if(s===null)return o;
+  const d=Math.abs(s-b);
+  if(m==='side'&&d>0)for(let n=1;n<=15;n++){o.push({f:b-n*d,c:COL.side,w:1});o.push({f:b+n*d,c:COL.side,w:1});}
+  o.push({f:s,c:COL[m],w:1.8});
+  return o;
+ }
+ function draw(ctx,o,xOf,lo,hi,T,ph){
+  if(!o.length)return;
+  const hs=o.filter(l=>l.n),step=hs.length>1?Math.abs(xOf(hs[1].f)-xOf(hs[0].f)):0;
+  ctx.save();ctx.globalAlpha=0.9;ctx.font='9px Arial';
+  for(const l of o){
+   if(l.f<lo-1e-9||l.f>hi+1e-9)continue;
+   const x=xOf(l.f);ctx.strokeStyle=l.c;ctx.lineWidth=l.w;ctx.beginPath();ctx.moveTo(x,T);ctx.lineTo(x,T+ph);ctx.stroke();
+   if(l.n&&step>=18){ctx.fillStyle=l.c;ctx.fillText(l.n+'x',x+2,T+9);}
+  }
+  ctx.restore();
+ }
+ function pk(a,k,kc){let m=NaN;for(let j=k-1;j<=k+1;j++)if(j>=kc&&j<a.length&&!(a[j]<=m))m=a[j];return m;} // ±1빈 최대(Hann 창 누설 대비)
+ function text(m,bk,sk,a,df,kc,dec,unit,tgt){ // bk, sk = 빈 번호
+  if(!m)return '';
+  const F=k=>(k*df).toFixed(2)+' Hz',V=v=>Number.isFinite(v)?v.toFixed(dec):'--',at=k=>k>=kc&&k<a.length?a[k]:NaN;
+  if(bk===null)return m==='harm'?'Harmonic: 스펙트럼을 터치해 기준 주파수를 고르세요':m==='side'?'Sideband: 중심 Peak를 터치하세요':'Dual Peak: Peak 1을 터치하세요';
+  if(m==='harm'){const r=[];for(let n=1;n<=3;n++)r.push(n+'x '+V(pk(a,n*bk,kc)));return 'Harmonic 기준 '+F(bk)+' · '+r.join(' · ')+' '+unit+' (±1빈 최대)';}
+  if(sk===null)return (m==='side'?'Sideband 중심 ':'Peak 1 ')+F(bk)+' · '+(tgt===2?'두 번째 선을 터치하세요':'[기준 2]를 누르고 두 번째 선을 터치');
+  const d=Math.abs(sk-bk)*df;
+  if(m==='side')return 'Sideband 중심 '+F(bk)+' · 간격 '+d.toFixed(2)+' Hz · 좌우 15개';
+  return 'P1 '+F(bk)+' '+V(at(bk))+' · P2 '+F(sk)+' '+V(at(sk))+' '+unit+' · Δf '+d.toFixed(2)+' Hz';
+ }
+ return {COL,NAME,two,lines,draw,text};
+}
+const AK=anaKit();
+let anaM=null,secIdx=null,anaTgt=1,anaOpen=false,anaAuto=false; // anaM: null/harm/side/dual, secIdx: 두 번째 선(빈), anaTgt: 터치·◀▶ 대상 1/2
+const anaSecOn=()=>AK.two(anaM)&&anaTgt===2&&curIdx!==null;
+function anaUI(){
+ document.querySelectorAll('#aBox [data-a]').forEach(b=>b.classList.toggle('on',b.getAttribute('data-a')===anaM));
+ document.getElementById('aTgt').style.display=AK.two(anaM)?'flex':'none';
+ document.querySelectorAll('#aTgt [data-t]').forEach(b=>b.classList.toggle('on',+b.getAttribute('data-t')===anaTgt));
+ document.getElementById('aBox').style.display=anaOpen?'block':'none';
+ const t=document.getElementById('aTog');
+ t.textContent=(anaM&&!anaOpen?AK.NAME[anaM]:'분석 도구')+(anaOpen?' ▾':' ▸');t.classList.toggle('on',!!anaM);
+}
+function anaRead(){
+ const el=document.getElementById('aRead');
+ if(!anaM){el.textContent='';return;}
+ el.textContent=(specDrawn&&specGeom)?AK.text(anaM,curIdx,secIdx,specDrawn,DF,specGeom.kCut,mode==='g'?4:3,munit(),anaTgt):AK.NAME[anaM]+': 스펙트럼 대기';
+}
+function anaSet(m){
+ if(m==='clr'){anaM=null;secIdx=null;anaTgt=1;}
+ else{anaM=m;secIdx=null;anaTgt=1;} // 첫 터치 = 기준(중심/Peak 1), 손을 떼면 기준 2로 넘어간다
+ anaUI();redrawSpec();anaRead();
+}
+(function(){
+ document.getElementById('aTog').addEventListener('click',()=>{anaOpen=!anaOpen;anaUI();});
+ document.querySelectorAll('#aBox [data-a]').forEach(b=>b.addEventListener('click',()=>anaSet(b.getAttribute('data-a'))));
+ document.querySelectorAll('#aTgt [data-t]').forEach(b=>b.addEventListener('click',()=>{anaTgt=+b.getAttribute('data-t');anaUI();anaRead();}));
 })();
 const HOLD_DELAY=400, REP1_MS=120, REP2_AFTER=1500, REP2_MS=100, REP2_STEP=10; // 길게 누름 가속 상수(조정용)
 let curIdx=null, specGeom=null, specDrawn=null, holdTimer=null;
@@ -201,28 +325,32 @@ function zoomApply(){
 })();
 let yAuto=true, lastAutoMax=1, lastShownMax=1; const yManual={rms:null,pk:null,g:null}; // Y max: 자동/수동(모드별 보관)
 const val=p=>mode==='rms'?p.r:mode==='pk'?p.p:p.g, mlabel=()=>mode==='rms'?'Vel rms':mode==='pk'?'Vel Peak':'g Peak', munit=()=>mode==='g'?'g':'mm/s';
+const msFmt=g=>{const v=g*9.80665;return Number.isFinite(v)?(v<1?v.toFixed(3):v.toFixed(2))+' m/s²':'-- m/s²';}; // (v27) g -> m/s²
 // g 스펙트럼 환산: 속도 스펙트럼(mm/s)은 (10 Hz 1차 HP + 사다리꼴 적분)을 거친 값 -> 그 이득 G(f)로 나눠 가속도로 되돌린다.
 // G = dt*alpha*cos(w/2)/sqrt(1-2*alpha*cos(w)+alpha^2), w=2*pi*f/fs. g = v[mm/s] / (1000*G*9.80665)
-let accG=null;
 function applyCfg(fs,smax,bw,odr,n){ // (v22) 보드가 보낸 설정값 적용(블루투스: C 메시지, ODR 변경 완료)
- FS_HZ=fs;SPEC_MAX_HZ=smax;BW_CUT_HZ=bw;ODR_HZ=odr;FFT_N=n;maxHz=smax;DF=fs/n;SPEC_TOP_HZ=Math.round(Math.min(maxHz,FS_HZ/2));WF_FS=fs;accG=null;
+ FS_HZ=fs;SPEC_MAX_HZ=smax;BW_CUT_HZ=bw;ODR_HZ=odr;FFT_N=n;maxHz=smax;DF=fs/n;SPEC_TOP_HZ=Math.round(Math.min(maxHz,FS_HZ/2));WF_FS=fs;
 }
 function odrViewReset(){ // (v22) 블루투스 모드 ODR 변경 완료: 페이지를 다시 읽는 대신 숫자·추세·파형·스펙트럼을 비운다(버튼 선택 상태는 유지)
  last=null;['zv','zv2','zv3'].forEach(id=>{document.getElementById(id).textContent='--';});
  document.getElementById('bw').textContent='';document.getElementById('rate').textContent='';
  wfSnap=null;wfSnapG=null;drawWave();for(let i=0;i<3;i++)trend[i].length=0;redrawTrend();
- lastSpec=null;specDrawn=null;specGeom=null;curIdx=null;updCurRead();sizeCanvas(document.getElementById('spec'));
+ lastSpec=null;specDrawn=null;specGeom=null;curIdx=null;secIdx=null;updCurRead();anaRead();sizeCanvas(document.getElementById('spec'));
  zoom=null;updZoomUI(); // (v24) Fmax가 바뀌므로 확대 해제
  document.getElementById('specInfo').textContent=`스펙트럼 계산 중 · ${SPEC_LOW_CUT_HZ}–${SPEC_TOP_HZ} Hz`;
+ document.getElementById('zv3ms').textContent='-- m/s²';
+ C.cur.B=null;cmpNums();cmpDraw(); // (v27) 비교 탭 현재 쪽도 비움(Δf가 바뀌므로 커서 해제)
  gT=0; // ODR 적용 중 멈춘 시간을 수신간격에 넣지 않음
 }
-function accGain(n){
- if(accG&&accG.length===n)return accG;
- const dt=1/FS_HZ, al=1/(1+2*Math.PI*10*dt);
- accG=new Array(n).fill(0);
- for(let k=1;k<n;k++){const w=2*Math.PI*k*DF/FS_HZ,D=Math.sqrt(1-2*al*Math.cos(w)+al*al),G=dt*al*Math.max(Math.cos(w/2),0.1)/D;accG[k]=1/(1000*G*9.80665);}
- return accG;
+// (v27) fs·Δf를 인자로 받아 저장 파일(다른 fs)에도 같은 환산을 쓴다. 키별 캐시
+const accGC={};
+function accGainFor(n,fs,df){
+ const key=n+'|'+fs+'|'+df; if(accGC[key])return accGC[key];
+ const dt=1/fs, al=1/(1+2*Math.PI*10*dt), g=new Array(n).fill(0);
+ for(let k=1;k<n;k++){const w=2*Math.PI*k*df/fs,D=Math.sqrt(1-2*al*Math.cos(w)+al*al),G=dt*al*Math.max(Math.cos(w/2),0.1)/D;g[k]=1/(1000*G*9.80665);}
+ return accGC[key]=g;
 }
+function accGain(n){return accGainFor(n,FS_HZ,DF);}
 function sizeCanvas(c){
  const r=c.getBoundingClientRect(), d=window.devicePixelRatio||1;
  c.width=Math.max(1,Math.round(r.width*d)); c.height=Math.max(1,Math.round(r.height*d));
@@ -261,13 +389,14 @@ function drawSpectrum(a){
  if(!yAuto&&over){ctx.save();ctx.fillStyle='#ff5a5a';ctx.font='bold 10px Arial';ctx.textAlign='right';ctx.fillText('▲ 초과',w-R-3,T+11);ctx.restore();}
  updYUI(max);
  specGeom={L,T,pw,ph,maxIndex,kCut,vA,vB};specDrawn=a;
+ if(curIdx!==null)curIdx=Math.max(vA,Math.min(curIdx,vB)); // (v24) 보이는 범위 안으로
+ if(anaM&&curIdx!==null)AK.draw(ctx,AK.lines(anaM,curIdx*DF,secIdx===null?null:secIdx*DF),f=>L+pw*(f/DF-vA)/vN,vA*DF,vB*DF,T,ph); // (v28) 분석 선(빨간 커서 아래)
  if(curIdx!==null){
-  curIdx=Math.max(vA,Math.min(curIdx,vB)); // (v24) 보이는 범위 안으로
   const cx=L+pw*(curIdx-vA)/vN;
   ctx.save();ctx.strokeStyle='#dc143c';ctx.globalAlpha=0.9;ctx.lineWidth=1.2;
   ctx.beginPath();ctx.moveTo(cx,T);ctx.lineTo(cx,T+ph);ctx.stroke();ctx.restore();
  }
- updCurRead();
+ updCurRead();anaRead();
 }
 function updCurRead(){
  const el=document.getElementById('curRead');
@@ -279,6 +408,7 @@ function redrawNums(){
  document.getElementById('zv').textContent=last.r.toFixed(2);
  document.getElementById('zv2').textContent=last.p.toFixed(2);
  document.getElementById('zv3').textContent=last.g.toFixed(3);
+ document.getElementById('zv3ms').textContent=msFmt(last.g);
 }
 function redrawTrend(){drawLine('cz',trend[2],`${AX[2]} ${mode==='g'?'가속도':'속도'} ${mlabel()} 추세`);}
 function redrawSpec(){
@@ -294,6 +424,7 @@ function setMode(m){
  document.getElementById('bPk').classList.toggle('on',m==='pk');
  document.getElementById('bG').classList.toggle('on',m==='g');
  redrawNums();redrawTrend();redrawSpec();drawWave();
+ cmpModeUI();if(cmpOn){cmpNums();cmpDraw();} // (v27) 비교 탭과 모드 공유
 }
 const ODRS=[1920,3840,7680], ODR_SPEC_N={1920:4096,3840:8192,7680:8192}; // 펌웨어 specNFor()와 같은 규칙. 버튼 글자 = Fmax(ODR/2.56)
 function showOdr(){
@@ -320,7 +451,7 @@ function connect(){
 function handleMsg(data){
   if(typeof data!=='string'){
    if(data.byteLength<WF_FRAME_MAX){wfPush(data);return;} // 짧은 바이너리 = 파형 프레임(약 0.8 KB), 8 KB급 = 스펙트럼
-   lastSpec=Array.from(new Float32Array(data));redrawSpec();
+   lastSpec=Array.from(new Float32Array(data));redrawSpec();if(cmpOn)cmpDraw();
    document.getElementById('specInfo').textContent=`갱신 ${new Date().toLocaleTimeString()} · Δf ${DF.toFixed(2)} Hz · ${SPEC_LOW_CUT_HZ}–${SPEC_TOP_HZ} Hz`;
    return;
   }
@@ -353,14 +484,14 @@ function handleMsg(data){
    last={p:+p[1],r:+p[2],g:+p[3]};
    if(p.length>=8){const bp=+p[6],br=+p[7],d=bp-last.p;document.getElementById('bw').textContent=isFinite(bp)?`BW 2차 ${BW_CUT_HZ.toFixed(1)} Hz · Z Peak ${bp.toFixed(2)} · rms ${br.toFixed(2)} · FFT Peak 대비 ${d>=0?'+':''}${d.toFixed(2)}`:'';}
    if(p.length>=11){const fs=+p[8],fm=+p[9],br=+p[10];document.getElementById('rate').textContent=isFinite(fs)?`실효 fs ${fs.toFixed(1)} Hz · ${FS_HZ.toFixed(1)}/fs ${(FS_HZ/fs).toFixed(4)} · FIFO 최대 ${fm} · CTRL1 ${br>=0?'0x'+br.toString(16).toUpperCase().padStart(2,'0'):'--'}`:'';}
-   redrawNums();redrawTrend();
+   redrawNums();redrawTrend();if(cmpOn)cmpNums();
    document.getElementById('status').textContent=`연결됨 · FIFO overflow 표시 ${p[4]} · 센서 재초기화 ${p[5]} · 수신간격 최대 ${Math.round(Math.max(gMax,gShown))} ms · 1초 초과 ${gSlow}회`;
   }else if(s.startsWith('S,')){
-   const p=s.split(',');lastSpec=p.slice(2).map(Number);redrawSpec();
+   const p=s.split(',');lastSpec=p.slice(2).map(Number);redrawSpec();if(cmpOn)cmpDraw();
    document.getElementById('specInfo').textContent=`갱신 ${new Date().toLocaleTimeString()} · Δf ${DF.toFixed(2)} Hz · ${SPEC_LOW_CUT_HZ}–${SPEC_TOP_HZ} Hz`;
   }else if(s.startsWith('O,')){
    const p=s.split(','),h=+p[1],b=p[2]==='1',f=+p[3],sn=+p[4];
-   odrCur=h;odrBusy=b;showOdr();
+   odrCur=h;odrBusy=b;showOdr();if(cmpOn)cmpNums();
    if(USE_BLE){ // (v22) 블루투스: 페이지를 다시 읽지 않고(연결 유지) O 메시지의 값을 바로 적용
     if(b)odrSeenBusy=true;
     else if(odrSeenBusy||h!==ODR_HZ||Math.abs(f-FS_HZ)>0.05||sn!==FFT_N){
@@ -371,7 +502,7 @@ function handleMsg(data){
   }else if(s.startsWith('R,')){
    const running=s.substring(2)==='1';
    document.getElementById('measureState').textContent=running?'측정 중':'정지';
-   if(running){wfSnap=null;wfSnapG=null;drawWave();for(let i=0;i<3;i++)trend[i].length=0;lastSpec=null;curIdx=null;updCurRead();redrawTrend();document.getElementById('specInfo').textContent=`스펙트럼 계산 중 · ${SPEC_LOW_CUT_HZ}–${SPEC_TOP_HZ} Hz`;}
+   if(running){wfSnap=null;wfSnapG=null;drawWave();for(let i=0;i<3;i++)trend[i].length=0;lastSpec=null;curIdx=null;secIdx=null;updCurRead();anaRead();redrawTrend();document.getElementById('specInfo').textContent=`스펙트럼 계산 중 · ${SPEC_LOW_CUT_HZ}–${SPEC_TOP_HZ} Hz`;C.cur.B=null;if(cmpOn){cmpNums();cmpDraw();}}
   }else if(s.startsWith('C,')){ // (v22, 블루투스) 보드 설정값: C,fs,스펙트럼 상한,BW 컷,ODR,스펙트럼 FFT 점수
    const c=s.split(',');
    if(c.length>=6&&+c[1]>0&&+c[2]>0&&+c[5]>0){applyCfg(+c[1],+c[2],+c[3],+c[4],+c[5]);showOdr();}
@@ -446,11 +577,18 @@ function updYUI(shown){
 function setCursorFromX(x){
  if(!specGeom||!lastSpec)return;
  const g=specGeom;
- curIdx=Math.max(g.vA,Math.min(g.vB,g.vA+Math.round((x-g.L)/g.pw*(g.vB-g.vA)))); // (v24) 보이는 범위 기준
+ const k=Math.max(g.vA,Math.min(g.vB,g.vA+Math.round((x-g.L)/g.pw*(g.vB-g.vA)))); // (v24) 보이는 범위 기준
+ if(anaSecOn())secIdx=k; // (v28) 기준 2 = 두 번째 선
+ else{curIdx=k;if(AK.two(anaM)&&secIdx===null)anaAuto=true;} // 중심을 처음 고르면 손을 뗄 때 기준 2로 넘어간다
  redrawSpec();
 }
 function moveCursor(n){
  if(curIdx===null||!specGeom||!lastSpec)return false;
+ if(anaSecOn()){ // (v28) 두 번째 선 이동(없으면 커서 위치에서 시작)
+  const s=secIdx===null?curIdx:secIdx,nk=Math.max(specGeom.vA,Math.min(specGeom.vB,s+n));
+  if(nk===secIdx)return false;
+  secIdx=nk;redrawSpec();return true;
+ }
  const nk=Math.max(specGeom.vA,Math.min(specGeom.vB,curIdx+n)); // (v24) 보이는 범위 안에서 이동
  if(nk===curIdx)return false;
  curIdx=nk;redrawSpec();return true;
@@ -464,19 +602,20 @@ function moveCursor(n){
   setCursorFromX(xOf(e));
  });
  c.addEventListener('pointermove',e=>{if(drag)setCursorFromX(xOf(e));});
- const end=()=>{drag=false;};
+ const end=()=>{drag=false;if(anaAuto){anaAuto=false;if(AK.two(anaM)&&secIdx===null&&curIdx!==null){anaTgt=2;anaUI();anaRead();}}};
  c.addEventListener('pointerup',end);c.addEventListener('pointercancel',end);c.addEventListener('lostpointercapture',end);
 })();
 function holdStop(){if(holdTimer!==null){clearTimeout(holdTimer);holdTimer=null;}}
-function holdStart(dir,e){
+function holdStart(dir,e,mv){ // (v27) mv: 이동 함수(기본 = 진동 탭 커서, 비교 탭은 cmpMove)
+ mv=mv||moveCursor;
  if(e.pointerType==='mouse'&&e.button!==0)return;
  e.preventDefault();holdStop();
  try{e.currentTarget.setPointerCapture(e.pointerId);}catch(_){}
- if(!moveCursor(dir))return;
+ if(!mv(dir))return;
  const t0=performance.now();
  const tick=()=>{
   const fast=(performance.now()-t0)>=REP2_AFTER;
-  if(!moveCursor(dir*(fast?REP2_STEP:1))){holdStop();return;}
+  if(!mv(dir*(fast?REP2_STEP:1))){holdStop();return;}
   holdTimer=setTimeout(tick,fast?REP2_MS:REP1_MS);
  };
  holdTimer=setTimeout(tick,HOLD_DELAY);
@@ -489,18 +628,21 @@ function holdStart(dir,e){
 });
 window.addEventListener('blur',holdStop);
 document.addEventListener('visibilitychange',holdStop);
-window.addEventListener('resize',()=>{redrawTrend();redrawSpec();wfG=null;drawWave();});
+window.addEventListener('resize',()=>{redrawTrend();redrawSpec();wfG=null;drawWave();if(cmpOn)cmpDraw();});
 let gT=0,gMax=0,gShown=0,gSlow=0; // T 메시지 도착 간격 진단
 setInterval(()=>{gShown=gMax;gMax=0;},10000);
 
 // ---- (v21) 저장: 현재 숫자 + 스펙트럼을 HTML 한 파일로 폰에 내려받는다 ----
+// (v27) 저장 형식 v2: 원본 스펙트럼(보드가 보낸 속도 Peak 진폭, mm/s) 1개 + fs·Δf·N + 숫자 3개.
+// 파일 안 <script type="application/json" id="vibData">에 넣어 저장 파일 자체(세 모드 전환)와 비교 탭이 같은 값을 읽는다.
 const SAVE_CSS='*{box-sizing:border-box}body{font-family:Arial,sans-serif;margin:0;padding:10px;background:#101418;color:#edf2f7}'
 +'h2{font-size:18px;margin:4px 0 8px}h3{font-size:14px;margin:8px 0 4px}.status{font-size:12px;color:#aab7c4;margin-bottom:4px}'
 +'.panel{background:#1b222a;border:1px solid #303a45;border-radius:8px;padding:8px;margin:8px 0}'
 +'canvas{width:100%;height:180px;display:block;background:#11171d;border-radius:4px;touch-action:pan-y}'
 +'.values{display:flex;justify-content:center;gap:14px}.value{flex:0 0 auto;font-size:12px;color:#b7c4d0;text-align:center}'
-+'.lab{display:inline-block;padding:6px 14px;margin-bottom:4px;border:1px solid #3a4652;border-radius:6px;background:#26313b;color:#cfd9e3;font-size:13px}'
++'.lab{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;min-height:40px;line-height:1.15;padding:6px 14px;margin-bottom:4px;border:1px solid #3a4652;border-radius:6px;background:#26313b;color:#cfd9e3;font-size:13px;font-family:inherit;touch-action:manipulation}'
 +'.lab.on{background:#58c7fa;color:#06202e;border-color:#58c7fa;font-weight:bold}.num{font-size:26px;font-weight:bold;color:#fff}'
++'.ms{display:block;font-size:10px;font-weight:normal;white-space:nowrap}'
 +'.cur{display:flex;gap:8px;align-items:center;margin:6px 0 2px}'
 +'.cur button{width:60px;height:44px;font-size:20px;background:#26313b;color:#cfd9e3;border:1px solid #3a4652;border-radius:6px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation}'
 +'.cur button:active{background:#58c7fa;color:#06202e;border-color:#58c7fa}.cur .rd{flex:1;text-align:center;font-size:13px;color:#edf2f7}small{color:#9eabb8}'
@@ -508,48 +650,90 @@ const SAVE_CSS='*{box-sizing:border-box}body{font-family:Arial,sans-serif;margin
 +'.zrow button{flex:1;height:44px;font-size:15px;font-weight:bold;background:#26313b;color:#cfd9e3;border:1px solid #3a4652;border-radius:6px;user-select:none;-webkit-user-select:none;touch-action:manipulation}'
 +'.zrow button:active{background:#58c7fa;color:#06202e;border-color:#58c7fa}.zrow button.on{background:#3a4652;color:#fff}.zrow button.za{flex:0 0 auto;padding:0 14px}'
 +'.zrow input{flex:1;width:0;min-width:0;height:40px;background:#11171d;color:#edf2f7;border:1px solid #3a4652;border-radius:6px;padding:0 6px;font-size:16px;text-align:right}'
-+'.zrow input:focus{border-color:#58c7fa;outline:none}.zrow span{font-size:13px;color:#aab7c4;white-space:nowrap}';
++'.zrow input:focus{border-color:#58c7fa;outline:none}.zrow span{font-size:13px;color:#aab7c4;white-space:nowrap}'
++'.ard{font-size:12.5px;color:#edf2f7;line-height:1.35;margin-top:6px;min-height:17px}'
++'.atools button[data-a="harm"].on{background:#f39c12;color:#1b1200;border-color:#f39c12}'
++'.atools button[data-a="side"].on{background:#ff6fae;color:#2a0016;border-color:#ff6fae}'
++'.atools button[data-a="dual"].on{background:#2ed3b7;color:#002a23;border-color:#2ed3b7}'
++'.atgt button.on{background:#58c7fa;color:#06202e;border-color:#58c7fa}';
 // 저장 파일 안에서 도는 코드(함수 원문을 그대로 파일에 넣는다). 이 함수 안에는 바깥 변수를 쓰지 않는다.
 function savedMain(D){
- const c=document.getElementById('spec'),rd=document.getElementById('curRead');
- let cur=D.cur,geom=null,hold=null,zm=D.zoom; // (v24) zm = null(전체) 또는 {lo,hi} Hz
+ const c=document.getElementById('spec'),rd=document.getElementById('curRead'),ttl=document.getElementById('stitle');
+ const R=D.raw,df=D.df,fs=D.fs,low=D.low||10,LB={rms:'Vel rms',pk:'Vel Peak',g:'g Peak'},Y=D.y||{auto:true,man:{}};
+ const mi=Math.min(R.length-1,Math.floor(D.maxHz/df)),kc=Math.min(Math.max(0,Math.ceil(low/df-1e-9)),R.length-1);
+ let m=D.mode||'pk',a=null,gG=null,cur=D.cur,geom=null,hold=null,zm=D.zoom;
+ // (v28) 분석 도구(AK = anaKit, 같은 파일 안에 정의). 저장 순간의 도구·두 번째 선으로 시작
+ let am=(D.ana&&D.ana.m)||null,sec=(D.ana&&D.ana.sec!=null)?D.ana.sec:null,tgt=1,auto=false;
+ const secOn=()=>AK.two(am)&&tgt===2&&cur!==null,ard=document.getElementById('aRead');
+ function aui(){
+  document.querySelectorAll('[data-a]').forEach(b=>b.classList.toggle('on',b.getAttribute('data-a')===am));
+  document.getElementById('aTgt').style.display=AK.two(am)?'flex':'none';
+  document.querySelectorAll('[data-t]').forEach(b=>b.classList.toggle('on',+b.getAttribute('data-t')===tgt));
+ }
+ function gain(){ // 속도 스펙트럼(10 Hz 1차 HP + 사다리꼴 적분) -> 가속도 g
+  if(gG)return gG;const dt=1/fs,al=1/(1+2*Math.PI*10*dt);gG=new Array(R.length).fill(0);
+  for(let k=1;k<R.length;k++){const w=2*Math.PI*k*df/fs,Dn=Math.sqrt(1-2*al*Math.cos(w)+al*al),G=dt*al*Math.max(Math.cos(w/2),0.1)/Dn;gG[k]=1/(1000*G*9.80665);}
+  return gG;
+ }
+ function conv(){if(m==='g'){const g=gain();a=R.map((v,i)=>v*g[i]);}else{const k=m==='rms'?Math.SQRT1_2:1;a=R.map(v=>v*k);}}
+ function mui(){document.querySelectorAll('[data-m]').forEach(b=>b.classList.toggle('on',b.getAttribute('data-m')===m));if(ttl)ttl.textContent='Z축 스펙트럼 '+LB[m];}
  const ZMIN=10,zf=(f,s)=>s>=50?String(Math.round(f)):s>=5?f.toFixed(1):f.toFixed(2);
  function zc(){return zm?{lo:zm.lo,hi:zm.hi}:{lo:0,hi:D.maxHz};}
  function zui(){const q=zc(),sp=q.hi-q.lo,ia=document.getElementById('zLo'),ib=document.getElementById('zHi');if(document.activeElement!==ia)ia.value=zf(q.lo,sp);if(document.activeElement!==ib)ib.value=zf(q.hi,sp);document.getElementById('zAll').classList.toggle('on',!zm);}
- function zset(lo,hi){if(!(isFinite(lo)&&isFinite(hi)))return;if(hi-lo<ZMIN){const m=(lo+hi)/2;lo=m-ZMIN/2;hi=m+ZMIN/2;}if(lo<0){hi-=lo;lo=0;}if(hi>D.maxHz){lo-=hi-D.maxHz;hi=D.maxHz;}if(lo<0)lo=0;zm=(lo<=0&&hi>=D.maxHz)?null:{lo:lo,hi:hi};zui();draw();}
+ function zset(lo,hi){if(!(isFinite(lo)&&isFinite(hi)))return;if(hi-lo<ZMIN){const q=(lo+hi)/2;lo=q-ZMIN/2;hi=q+ZMIN/2;}if(lo<0){hi-=lo;lo=0;}if(hi>D.maxHz){lo-=hi-D.maxHz;hi=D.maxHz;}if(lo<0)lo=0;zm=(lo<=0&&hi>=D.maxHz)?null:{lo:lo,hi:hi};zui();draw();}
  function size(){const r=c.getBoundingClientRect(),d=window.devicePixelRatio||1;c.width=Math.max(1,Math.round(r.width*d));c.height=Math.max(1,Math.round(r.height*d));const x=c.getContext('2d');x.setTransform(d,0,0,d,0,0);return{ctx:x,w:r.width,h:r.height};}
  function draw(){
-  const{ctx,w,h}=size(),L=39,R=7,T=8,B=24,pw=w-L-R,ph=h-T-B,a=D.spec,mi=D.mi,kc=D.kc;
-  let vA=0,vB=mi;if(zm){vA=Math.max(0,Math.floor(zm.lo/D.df));vB=Math.min(mi,Math.ceil(zm.hi/D.df));if(vB-vA<2)vA=Math.max(0,vB-2);}
-  const vN=Math.max(1,vB-vA),vSp=(vB-vA)*D.df,ks=Math.max(kc,vA);
-  let max=D.ymax;if(zm&&!D.manual){let m=0;for(let k=ks;k<=vB;k++)if(a[k]>m)m=a[k];max=Math.max(m,D.isG?0.001:0.01)*1.1;}
+  const{ctx,w,h}=size(),L=39,Rm=7,T=8,B=24,pw=w-L-Rm,ph=h-T-B,isG=m==='g';
+  let vA=0,vB=mi;if(zm){vA=Math.max(0,Math.floor(zm.lo/df));vB=Math.min(mi,Math.ceil(zm.hi/df));if(vB-vA<2)vA=Math.max(0,vB-2);}
+  const vN=Math.max(1,vB-vA),vSp=(vB-vA)*df,ks=Math.max(kc,vA);
+  let ax=0;for(let k=ks;k<=vB;k++)if(a[k]>ax)ax=a[k];ax=Math.max(ax,isG?0.001:0.01)*1.1;
+  const man=!Y.auto&&Y.man&&Y.man[m]>0,max=man?Y.man[m]:ax;
   ctx.clearRect(0,0,w,h);ctx.strokeStyle='#35414d';ctx.lineWidth=1;
   for(let i=0;i<=5;i++){const x=L+pw*i/5;ctx.beginPath();ctx.moveTo(x,T);ctx.lineTo(x,T+ph);ctx.stroke();ctx.fillStyle='#aab7c4';ctx.font='10px Arial';
-   const t=zm?zf((vA+vN*i/5)*D.df,vSp):String(i*D.maxHz/5|0),tw=ctx.measureText(t).width;ctx.fillText(t,Math.max(2,Math.min(x-tw/2,w-tw-1)),h-7);}
-  for(let i=0;i<=4;i++){const y=T+ph*i/4;ctx.beginPath();ctx.moveTo(L,y);ctx.lineTo(w-R,y);ctx.stroke();ctx.fillStyle='#aab7c4';ctx.fillText((max*(1-i/4)).toFixed(D.isG?(max<0.1?4:max<1?3:2):(max<1?2:1)),1,y+3);}
+   const t=zm?zf((vA+vN*i/5)*df,vSp):String(i*D.maxHz/5|0),tw=ctx.measureText(t).width;ctx.fillText(t,Math.max(2,Math.min(x-tw/2,w-tw-1)),h-7);}
+  for(let i=0;i<=4;i++){const y=T+ph*i/4;ctx.beginPath();ctx.moveTo(L,y);ctx.lineTo(w-Rm,y);ctx.stroke();ctx.fillStyle='#aab7c4';ctx.fillText((max*(1-i/4)).toFixed(isG?(max<0.1?4:max<1?3:2):(max<1?2:1)),1,y+3);}
   ctx.save();ctx.beginPath();ctx.rect(L,T-1,pw,ph+3);ctx.clip();ctx.strokeStyle='#ffc857';ctx.lineWidth=1.4;ctx.beginPath();
   let over=false;
   for(let k=ks;k<=vB;k++){if(a[k]>max)over=true;const x=L+pw*(k-vA)/vN,y=T+ph-(a[k]/max)*ph;if(k===ks)ctx.moveTo(x,y);else ctx.lineTo(x,y);}
   ctx.stroke();ctx.restore();
-  if(D.manual&&over){ctx.save();ctx.fillStyle='#ff5a5a';ctx.font='bold 10px Arial';ctx.textAlign='right';ctx.fillText('\u25B2 \uCD08\uACFC',w-R-3,T+11);ctx.restore();}
-  geom={L:L,pw:pw,mi:mi,vA:vA,vB:vB};
-  if(cur!==null){cur=Math.max(vA,Math.min(cur,vB));const cx=L+pw*(cur-vA)/vN;ctx.save();ctx.strokeStyle='#dc143c';ctx.globalAlpha=0.9;ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(cx,T);ctx.lineTo(cx,T+ph);ctx.stroke();ctx.restore();}
-  if(cur===null)rd.textContent='\uC2A4\uD399\uD2B8\uB7FC\uC744 \uD130\uCE58\uD558\uC138\uC694';
-  else rd.textContent=cur<kc?(cur*D.df).toFixed(2)+' Hz | -- ('+D.low+' Hz \uC774\uD558 \uC81C\uC678)':(cur*D.df).toFixed(2)+' Hz | '+D.label+' '+a[cur].toFixed(D.isG?4:3)+' '+D.unit;
+  if(man&&over){ctx.save();ctx.fillStyle='#ff5a5a';ctx.font='bold 10px Arial';ctx.textAlign='right';ctx.fillText('▲ 초과',w-Rm-3,T+11);ctx.restore();}
+  geom={L:L,pw:pw,vA:vA,vB:vB};
+  if(cur!==null)cur=Math.max(vA,Math.min(cur,vB));
+  if(am&&cur!==null)AK.draw(ctx,AK.lines(am,cur*df,sec===null?null:sec*df),f=>L+pw*(f/df-vA)/vN,vA*df,vB*df,T,ph);
+  ard.textContent=AK.text(am,cur,sec,a,df,kc,isG?4:3,isG?'g':'mm/s',tgt);
+  if(cur!==null){const cx=L+pw*(cur-vA)/vN;ctx.save();ctx.strokeStyle='#dc143c';ctx.globalAlpha=0.9;ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(cx,T);ctx.lineTo(cx,T+ph);ctx.stroke();ctx.restore();}
+  if(cur===null)rd.textContent='스펙트럼을 터치하세요';
+  else rd.textContent=cur<kc?(cur*df).toFixed(2)+' Hz | -- ('+low+' Hz 이하 제외)':(cur*df).toFixed(2)+' Hz | '+LB[m]+' '+a[cur].toFixed(isG?4:3)+' '+(isG?'g':'mm/s');
  }
- function setX(x){if(!geom)return;cur=Math.max(geom.vA,Math.min(geom.vB,geom.vA+Math.round((x-geom.L)/geom.pw*(geom.vB-geom.vA))));draw();}
- function move(n){if(cur===null||!geom)return false;const k=Math.max(geom.vA,Math.min(geom.vB,cur+n));if(k===cur)return false;cur=k;draw();return true;}
+ function setX(x){
+  if(!geom)return;const k=Math.max(geom.vA,Math.min(geom.vB,geom.vA+Math.round((x-geom.L)/geom.pw*(geom.vB-geom.vA))));
+  if(secOn())sec=k;else{cur=k;if(AK.two(am)&&sec===null)auto=true;}
+  draw();
+ }
+ function move(n){
+  if(cur===null||!geom)return false;
+  if(secOn()){const s=sec===null?cur:sec,k=Math.max(geom.vA,Math.min(geom.vB,s+n));if(k===sec)return false;sec=k;draw();return true;}
+  const k=Math.max(geom.vA,Math.min(geom.vB,cur+n));if(k===cur)return false;cur=k;draw();return true;
+ }
+ document.querySelectorAll('[data-a]').forEach(b=>b.addEventListener('click',()=>{
+  const v=b.getAttribute('data-a');
+  if(v==='clr'){am=null;sec=null;tgt=1;}else{am=v;sec=null;tgt=1;}
+  aui();draw();
+ }));
+ document.querySelectorAll('[data-t]').forEach(b=>b.addEventListener('click',()=>{tgt=+b.getAttribute('data-t');aui();draw();}));
+ aui();
+ document.querySelectorAll('[data-m]').forEach(b=>b.addEventListener('click',()=>{m=b.getAttribute('data-m');conv();mui();draw();}));
  document.getElementById('zAll').addEventListener('click',function(){zm=null;zui();draw();});
- document.getElementById('zOut').addEventListener('click',function(){const q=zc(),m=(q.lo+q.hi)/2,w=(q.hi-q.lo)*2;zset(m-w/2,m+w/2);});
- document.getElementById('zIn').addEventListener('click',function(){const q=zc(),m=cur!==null?cur*D.df:(q.lo+q.hi)/2,w=(q.hi-q.lo)/2;zset(m-w/2,m+w/2);});
+ document.getElementById('zOut').addEventListener('click',function(){const q=zc(),mm=(q.lo+q.hi)/2,w=(q.hi-q.lo)*2;zset(mm-w/2,mm+w/2);});
+ document.getElementById('zIn').addEventListener('click',function(){const q=zc(),mm=cur!==null?cur*df:(q.lo+q.hi)/2,w=(q.hi-q.lo)/2;zset(mm-w/2,mm+w/2);});
  function zap(){const ia=document.getElementById('zLo'),ib=document.getElementById('zHi'),lo=parseFloat(ia.value.replace(',','.')),hi=parseFloat(ib.value.replace(',','.'));ia.blur();ib.blur();if(isFinite(lo)&&isFinite(hi)&&hi>lo&&lo>=0&&lo<D.maxHz)zset(lo,Math.min(hi,D.maxHz));else zui();}
  document.getElementById('zApply').addEventListener('click',zap);
  ['zLo','zHi'].forEach(function(id){document.getElementById(id).addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();zap();}});});
- zui();
+ conv();mui();zui();
  let drag=false;const xOf=e=>e.clientX-c.getBoundingClientRect().left;
  c.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button!==0)return;drag=true;try{c.setPointerCapture(e.pointerId);}catch(_){}setX(xOf(e));});
  c.addEventListener('pointermove',e=>{if(drag)setX(xOf(e));});
- const end=()=>{drag=false;};c.addEventListener('pointerup',end);c.addEventListener('pointercancel',end);c.addEventListener('lostpointercapture',end);
+ const end=()=>{drag=false;if(auto){auto=false;if(AK.two(am)&&sec===null&&cur!==null){tgt=2;aui();draw();}}};c.addEventListener('pointerup',end);c.addEventListener('pointercancel',end);c.addEventListener('lostpointercapture',end);
  function hs(){if(hold!==null){clearTimeout(hold);hold=null;}}
  function hb(dir,e){
   if(e.pointerType==='mouse'&&e.button!==0)return;e.preventDefault();hs();
@@ -564,7 +748,7 @@ function savedMain(D){
 let saveBusy=false;
 function saveMsg(t){const b=document.getElementById('bSave');b.textContent=t;setTimeout(()=>{b.textContent='화면저장';},1800);} // 네 글자 버튼이라 결과도 짧게
 function saveHtml(){
- if(!last||!specDrawn||!specGeom){saveMsg('대기 중');return;}
+ if(!last||!lastSpec){saveMsg('대기 중');return;}
  const d=new Date(),p2=n=>String(n).padStart(2,'0');
  const ymd=`${d.getFullYear()}${p2(d.getMonth()+1)}${p2(d.getDate())}`,hms=`${p2(d.getHours())}${p2(d.getMinutes())}${p2(d.getSeconds())}`;
  const tl=`${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())} ${p2(d.getHours())}:${p2(d.getMinutes())}:${p2(d.getSeconds())}`;
@@ -573,19 +757,26 @@ function saveHtml(){
  // (v23) 온도: 측정 중이면 화면에 보이는 보정 물체 온도·주변 온도·적용 방사율을 그대로 적는다(온도 상태는 바꾸지 않음)
  const tObj=document.getElementById('objectTemp').textContent, tAmb=Number.isFinite(lastAmbientC)?lastAmbientC.toFixed(1):'--.-';
  const tempLine=irOn?'온도: 보정 물체 '+tObj+' °C · 주변 '+tAmb+' °C · 방사율 '+appliedEmissivity.toFixed(2):'온도: 측정 안 함';
- const D={label:mlabel(),unit:munit(),isG:mode==='g',df:DF,low:SPEC_LOW_CUT_HZ,maxHz:maxHz,mi:specGeom.maxIndex,kc:specGeom.kCut,ymax:lastShownMax,manual:!yAuto,cur:curIdx,zoom:zoom?{lo:zoom.lo,hi:zoom.hi}:null,spec:Array.from(specDrawn,v=>+v.toPrecision(5))};
- const lab=(m,t,v)=>`<div class="value"><div class="lab${mode===m?' on':''}">${t}</div><div class="num">${v}</div></div>`;
+ const yMan={rms:yManual.rms,pk:yManual.pk,g:yManual.g};if(!yAuto)yMan[mode]=getManual();
+ const D={v:2,mode:mode,fs:FS_HZ,df:DF,n:FFT_N,odr:odrCur,maxHz:maxHz,low:SPEC_LOW_CUT_HZ,time:tl,temp:tempLine,
+  nums:{r:last.r,p:last.p,g:last.g},zoom:zoom?{lo:zoom.lo,hi:zoom.hi}:null,cur:curIdx,y:{auto:yAuto,man:yMan},ana:{m:anaM,sec:secIdx},
+  raw:Array.from(lastSpec,v=>+v.toPrecision(5))};
+ const lab=(m,t,v,x)=>`<div class="value"><button type="button" class="lab${mode===m?' on':''}" data-m="${m}">${t}${x||''}</button><div class="num">${v}</div></div>`;
  const html='<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"><title>vib '+tl+' '+tag+'</title><style>'+SAVE_CSS+'</style></head><body>'
  +'<h2>진동 측정 저장</h2><div class="status">저장 시각 '+tl+'</div>'
- +'<div class="status">선택: '+mlabel()+' · Fmax '+fmax+' Hz · 실효 fs '+FS_HZ.toFixed(1)+' Hz · Δf '+DF.toFixed(2)+' Hz</div>'
+ +'<div class="status">Fmax '+fmax+' Hz · 실효 fs '+FS_HZ.toFixed(1)+' Hz · Δf '+DF.toFixed(2)+' Hz · 원본 스펙트럼 저장(버튼으로 세 모드 전환)</div>'
  +'<div class="status">'+tempLine+'</div>'
- +'<div class="panel"><div class="values">'+lab('rms','Vel rms (mm/s)',last.r.toFixed(2))+lab('pk','Vel Peak (mm/s)',last.p.toFixed(2))+lab('g','g Peak (g)',last.g.toFixed(3))+'</div></div>'
- +'<div class="panel"><h3>Z축 스펙트럼 '+mlabel()+'</h3><canvas id="spec"></canvas>'
+ +'<div class="panel"><div class="values">'+lab('rms','Vel rms (mm/s)',last.r.toFixed(2))+lab('pk','Vel Peak (mm/s)',last.p.toFixed(2))+lab('g','g Peak (g)',last.g.toFixed(3),'<span class="ms">'+msFmt(last.g)+'</span>')+'</div></div>'
+ +'<div class="panel"><h3 id="stitle">Z축 스펙트럼 '+mlabel()+'</h3><canvas id="spec"></canvas>'
  +'<div class="zrow"><button id="zAll" type="button">전체</button><button id="zOut" type="button">확대 −</button><button id="zIn" type="button">확대 +</button></div>'
  +'<div class="zrow"><span>시작</span><input id="zLo" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off"><span>~ 끝</span><input id="zHi" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off"><span>Hz</span><button id="zApply" type="button" class="za">적용</button></div>'
  +'<div class="cur"><button id="bL" type="button">&#9664;</button><div class="rd" id="curRead"></div><button id="bR" type="button">&#9654;</button></div>'
+ +'<div class="zrow atools"><button type="button" data-a="harm">Harmonic</button><button type="button" data-a="side">Sideband</button><button type="button" data-a="dual">Dual Peak</button><button type="button" data-a="clr">초기화</button></div>'
+ +'<div class="zrow atgt" id="aTgt" style="display:none"><span>◀▶·터치 대상</span><button type="button" data-t="1">기준 1</button><button type="button" data-t="2">기준 2</button></div>'
+ +'<div class="ard" id="aRead"></div>'
  +'<small>'+SPEC_LOW_CUT_HZ+'–'+SPEC_TOP_HZ+' Hz 표시 · 저장 순간의 값(이후 갱신 안 됨)</small></div>'
- +'<script>('+savedMain.toString()+')('+JSON.stringify(D)+');<\/script></body></html>';
+ +'<script type="application/json" id="vibData">'+JSON.stringify(D).replace(/</g,'\\u003c')+'<\/script>'
+ +'<script>const AK=('+anaKit.toString()+')();\n('+savedMain.toString()+')(JSON.parse(document.getElementById("vibData").textContent));<\/script></body></html>';
  try{
   const url=URL.createObjectURL(new Blob([html],{type:'text/html'}));
   const a=document.createElement('a');a.href=url;a.download=`vib_${ymd}_${hms}_${tag}.html`;
@@ -593,6 +784,249 @@ function saveHtml(){
   setTimeout(()=>URL.revokeObjectURL(url),15000);
   saveMsg('저장됨');
  }catch(e){saveMsg('실패');}
+}
+
+// ---- (v27) 비교 탭: 위 = 불러온 저장 파일, 아래 = 실시간. 모드·확대 범위·Y max는 한 세트로 위아래 공유 ----
+// 커서: ◀▶ 한 세트가 파란 테두리(대상) 쪽을 움직인다. 연동 = 다른 쪽 커서가 같은 주파수(가장 가까운 빈)를 따라감
+const C={sv:null,zoom:null,yAuto:true,yMan:{rms:null,pk:null,g:null},lastAuto:1,link:true,act:'B',cur:{A:null,B:null},geom:{A:null,B:null}};
+let cmpOn=false;
+function cmpMeta(p){ // 원본(속도 Peak) 스펙트럼과 축 정보
+ if(p==='A'){const s=C.sv;return s?{raw:s.raw,fs:s.fs,df:s.df,mi:s.mi,kc:s.kc,maxHz:s.maxHz}:null;}
+ if(!lastSpec)return null;
+ return {raw:lastSpec,fs:FS_HZ,df:DF,mi:Math.min(lastSpec.length-1,Math.floor(maxHz/DF)),kc:Math.min(Math.max(0,Math.ceil(SPEC_LOW_CUT_HZ/DF-1e-9)),lastSpec.length-1),maxHz:maxHz};
+}
+function specConv(raw,fs,df){
+ if(mode==='g'){const g=accGainFor(raw.length,fs,df);return raw.map((v,i)=>v*g[i]);}
+ const k=mode==='rms'?Math.SQRT1_2:1;return raw.map(v=>v*k);
+}
+function cmpHiAll(){return Math.max(maxHz,C.sv?C.sv.maxHz:0);}
+function cmpRange(){
+ const H=cmpHiAll();if(!C.zoom)return{lo:0,hi:H};
+ const lo=Math.max(0,C.zoom.lo),hi=Math.min(H,C.zoom.hi);
+ if(hi-lo<1||(lo<=0&&hi>=H)){C.zoom=null;return{lo:0,hi:H};}
+ return{lo,hi};
+}
+function visK(M,q){return [Math.max(0,Math.ceil(q.lo/M.df-1e-9)),Math.min(M.mi,Math.floor(q.hi/M.df+1e-9))];}
+function cmpManual(){
+ if(C.yMan[mode]===null){
+  if(mode==='g')C.yMan.g=C.lastAuto;
+  else{const o=mode==='rms'?'pk':'rms';C.yMan[mode]=C.yMan[o]!==null?C.yMan[o]*(mode==='rms'?Math.SQRT1_2:Math.SQRT2):C.lastAuto;}
+ }
+ return C.yMan[mode];
+}
+function cmpYUI(shown){
+ const b=document.getElementById('cYAuto'),inp=document.getElementById('cYIn');
+ b.textContent=C.yAuto?'자동':'수동';b.classList.toggle('man',!C.yAuto);
+ if(document.activeElement!==inp)inp.value=yFmt(shown);
+}
+function cmpZoomUI(){
+ const q=cmpRange(),sp=q.hi-q.lo,a=document.getElementById('czLo'),b=document.getElementById('czHi');
+ if(document.activeElement!==a)a.value=zFmt(q.lo,sp);
+ if(document.activeElement!==b)b.value=zFmt(q.hi,sp);
+ document.getElementById('czAll').classList.toggle('on',C.zoom===null);
+}
+function cmpZoomSet(lo,hi){
+ const H=cmpHiAll();if(!(isFinite(lo)&&isFinite(hi)))return;
+ if(hi-lo<ZOOM_MIN_HZ){const m=(lo+hi)/2;lo=m-ZOOM_MIN_HZ/2;hi=m+ZOOM_MIN_HZ/2;}
+ if(lo<0){hi-=lo;lo=0;}
+ if(hi>H){lo-=hi-H;hi=H;}
+ if(lo<0)lo=0;
+ C.zoom=(lo<=0&&hi>=H)?null:{lo,hi};
+ cmpDraw();
+}
+function cmpModeUI(){
+ [['cmRms','rms'],['cmPk','pk'],['cmG','g']].forEach(([id,m])=>document.getElementById(id).classList.toggle('on',mode===m));
+ document.querySelectorAll('#tabCmp .cv').forEach(e=>e.classList.toggle('on',e.getAttribute('data-m')===mode));
+}
+function cmpNums(){
+ const f=(v,d)=>Number.isFinite(v)?v.toFixed(d):'--';
+ const put=(p,n)=>{
+  document.getElementById('c'+p+'r').textContent=n?f(n.r,2):'--';
+  document.getElementById('c'+p+'p').textContent=n?f(n.p,2):'--';
+  document.getElementById('c'+p+'g').textContent=n?f(n.g,3):'--';
+  document.getElementById('c'+p+'gm').textContent=n?msFmt(n.g):'-- m/s²';
+ };
+ put('A',C.sv?C.sv.nums:null);put('B',last);
+ const s=C.sv;
+ if(s){
+  const dfWarn=lastSpec&&Math.abs(s.df-DF)>1e-4?' · <span class="warn">현재와 Δf 다름(연동 커서는 가장 가까운 빈)</span>':'';
+  document.getElementById('cMetaA').innerHTML=`${s.time?s.time+' 저장 · ':''}Fmax ${Math.round(s.maxHz)} Hz · fs ${s.fs.toFixed(1)} Hz · Δf ${s.df.toFixed(2)} Hz`+(s.temp?' · '+s.temp:'')+(s.legacy?' · <span class="warn">이전 형식('+s.label+') → 환산</span>':'')+dfWarn;
+ }
+ document.getElementById('cMetaB').textContent=(lastSpec?'':'스펙트럼 대기 · ')+`Fmax ${Math.round(maxHz)} Hz · fs ${FS_HZ.toFixed(1)} Hz · Δf ${DF.toFixed(2)} Hz`+(odrBusy?' · ODR 적용 중':'');
+}
+function cmpSync(p){ // p쪽 커서 주파수에 다른 쪽을 맞춘다(범위 밖이면 null)
+ const o=p==='A'?'B':'A',M=cmpMeta(p),N=cmpMeta(o);
+ if(!M||!N||C.cur[p]===null)return;
+ const f=C.cur[p]*M.df,k=Math.round(f/N.df);
+ C.cur[o]=(k>=0&&k<=N.mi)?k:null;
+}
+function cmpPanel(p,M,a,q,max){
+ const c=document.getElementById('cSpec'+p),{ctx,w,h}=sizeCanvas(c);
+ const L=39,R=7,T=8,B=24,pw=w-L-R,ph=h-T-B,sp=q.hi-q.lo,xf=f=>L+pw*(f-q.lo)/sp;
+ document.getElementById('cp'+p).classList.toggle('act',C.act===p);
+ ctx.clearRect(0,0,w,h);ctx.strokeStyle='#35414d';ctx.lineWidth=1;ctx.font='10px Arial';
+ for(let i=0;i<=5;i++){const x=L+pw*i/5;ctx.beginPath();ctx.moveTo(x,T);ctx.lineTo(x,T+ph);ctx.stroke();ctx.fillStyle='#aab7c4';
+  const t=C.zoom?zFmt(q.lo+sp*i/5,sp):String((q.lo+sp*i/5)|0),tw=ctx.measureText(t).width;ctx.fillText(t,Math.max(2,Math.min(x-tw/2,w-tw-1)),h-7);}
+ for(let i=0;i<=4;i++){const y=T+ph*i/4;ctx.beginPath();ctx.moveTo(L,y);ctx.lineTo(w-R,y);ctx.stroke();ctx.fillStyle='#aab7c4';ctx.fillText((max*(1-i/4)).toFixed(mode==='g'?(max<0.1?4:max<1?3:2):(max<1?2:1)),1,y+3);}
+ const msg=t=>{ctx.save();ctx.fillStyle='#7d8996';ctx.font='12px Arial';ctx.textAlign='center';ctx.fillText(t,L+pw/2,T+ph/2);ctx.restore();};
+ if(!M){C.geom[p]=null;msg(p==='A'?'저장 파일을 불러오세요':'실시간 스펙트럼 대기');return;}
+ const [k0,k1]=visK(M,q);
+ C.geom[p]={L,pw,q,df:M.df,k0,k1};
+ if(k1<k0){msg(`이 범위에 데이터 없음 (Fmax ${Math.round(M.maxHz)} Hz)`);return;}
+ ctx.save();ctx.beginPath();ctx.rect(L,T-1,pw,ph+3);ctx.clip();
+ ctx.strokeStyle=p==='A'?'#b39ddb':'#ffc857';ctx.lineWidth=1.4;ctx.beginPath();
+ const ks=Math.max(M.kc,k0-1),ke=Math.min(M.mi,k1+1);let over=false;
+ for(let k=ks;k<=ke;k++){if(k>=k0&&k<=k1&&a[k]>max)over=true;const x=xf(k*M.df),y=T+ph-(a[k]/max)*ph;if(k===ks)ctx.moveTo(x,y);else ctx.lineTo(x,y);}
+ ctx.stroke();ctx.restore();
+ if(!C.yAuto&&over){ctx.save();ctx.fillStyle='#ff5a5a';ctx.font='bold 10px Arial';ctx.textAlign='right';ctx.fillText('▲ 초과',w-R-3,T+11);ctx.restore();}
+ if(C.cur[p]!==null){
+  C.cur[p]=Math.max(k0,Math.min(k1,C.cur[p]));
+  const cx=xf(C.cur[p]*M.df);
+  ctx.save();ctx.strokeStyle='#dc143c';ctx.globalAlpha=0.9;ctx.lineWidth=C.act===p?1.8:1.2;ctx.beginPath();ctx.moveTo(cx,T);ctx.lineTo(cx,T+ph);ctx.stroke();ctx.restore();
+ }
+}
+function cmpRdText(p,M,a){
+ if(!M)return '';
+ const k=C.cur[p],o=p==='A'?'B':'A';
+ if(k===null)return (C.link&&C.cur[o]!==null)?'— 이 주파수는 데이터 범위 밖':'스펙트럼을 터치하세요';
+ const f=(k*M.df).toFixed(2)+' Hz';
+ if(k<M.kc)return f+' | -- ('+SPEC_LOW_CUT_HZ+' Hz 이하 제외)';
+ return f+' | '+mlabel()+' '+a[k].toFixed(mode==='g'?4:3)+' '+munit();
+}
+function cmpDraw(){
+ if(!cmpOn)return;
+ cmpZoomUI();
+ const q=cmpRange(),P={A:cmpMeta('A'),B:cmpMeta('B')},S={};
+ let m=0;
+ for(const p of ['A','B']){const M=P[p];if(!M)continue;S[p]=specConv(M.raw,M.fs,M.df);const [k0,k1]=visK(M,q);for(let k=Math.max(M.kc,k0);k<=k1;k++)if(S[p][k]>m)m=S[p][k];}
+ C.lastAuto=Math.max(m,mode==='g'?0.001:0.01)*1.1;
+ const max=C.yAuto?C.lastAuto:cmpManual();
+ cmpYUI(max);
+ cmpPanel('A',P.A,S.A,q,max);cmpPanel('B',P.B,S.B,q,max);
+ document.getElementById('cRdA').textContent=cmpRdText('A',P.A,S.A);
+ document.getElementById('cRdB').textContent=cmpRdText('B',P.B,S.B);
+ let t;
+ const ka=C.cur.A,kb=C.cur.B;
+ if(C.link&&P.A&&P.B&&ka!==null&&kb!==null&&ka>=P.A.kc&&kb>=P.B.kc){
+  const va=S.A[ka],vb=S.B[kb],d=vb-va,dec=mode==='g'?4:3;
+  t=`현재 − 저장 ${d>=0?'+':''}${d.toFixed(dec)} ${munit()}`+(va>0?` (×${(vb/va).toFixed(2)})`:'');
+ }else t=(C.link?'커서 연동':'커서 각각')+' · ◀▶ 대상: '+(C.act==='A'?'저장':'현재');
+ document.getElementById('cRdD').textContent=t;
+}
+function cmpMove(n){
+ const p=C.act,g=C.geom[p];
+ if(C.cur[p]===null||!g||g.k1<g.k0)return false;
+ const k=Math.max(g.k0,Math.min(g.k1,C.cur[p]+n));
+ if(k===C.cur[p])return false;
+ C.cur[p]=k;if(C.link)cmpSync(p);cmpDraw();return true;
+}
+// 저장 파일 읽기: v2 = vibData JSON, 이전 형식(v21~v26) = savedMain(...) 호출 인자 JSON(선택 모드로 환산된 스펙트럼 -> 원본으로 되돌림)
+function parseSaved(txt,name){
+ const doc=new DOMParser().parseFromString(txt,'text/html'); // 스크립트는 실행되지 않는다
+ const el=doc.getElementById('vibData');
+ const st=[...doc.querySelectorAll('.status')].map(e=>e.textContent);
+ let D,legacy=false;
+ if(el)D=JSON.parse(el.textContent);
+ else{
+  let s=null;doc.querySelectorAll('script').forEach(x=>{if(x.textContent.indexOf('})({')>=0)s=x.textContent;});
+  if(!s)throw new Error('화면저장 파일이 아닙니다');
+  D=JSON.parse(s.slice(s.lastIndexOf('})({')+3,s.lastIndexOf(')')));legacy=true;
+ }
+ const df=+D.df,maxHzS=+D.maxHz;
+ if(!(df>0)||!(maxHzS>0))throw new Error('Δf/Fmax 정보 없음');
+ let raw,fs,nums,time,temp;
+ if(!legacy){
+  raw=(D.raw||[]).map(Number);fs=+D.fs;nums=D.nums||{};time=D.time||'';temp=D.temp||'';
+ }else{
+  const mf=st.join(' ').match(/실효 fs ([\d.]+) Hz/);
+  fs=mf?+mf[1]:df*(maxHzS<1000?4096:8192);
+  const sp=(D.spec||[]).map(Number);
+  if(D.label==='Vel rms')raw=sp.map(v=>v*Math.SQRT2);
+  else if(D.label==='g Peak'){const g=accGainFor(sp.length,fs,df);raw=sp.map((v,i)=>g[i]>0?v/g[i]:0);}
+  else raw=sp;
+  const nn=[...doc.querySelectorAll('.num')].map(e=>parseFloat(e.textContent));
+  nums={r:nn[0],p:nn[1],g:nn[2]};
+  time=(st[0]||'').replace('저장 시각','').trim();
+  temp=st.find(t=>t.indexOf('온도')===0)||'';
+ }
+ if(raw.length<3||!(fs>0))throw new Error('스펙트럼 데이터 없음');
+ return {name,time,temp,fs,df,maxHz:maxHzS,raw,nums:{r:+nums.r,p:+nums.p,g:+nums.g},legacy,label:D.label||'',
+  mi:Math.min(raw.length-1,Math.floor(maxHzS/df)),kc:Math.min(Math.max(0,Math.ceil((D.low||SPEC_LOW_CUT_HZ)/df-1e-9)),raw.length-1)};
+}
+function cmpInit(){
+ ['A','B'].forEach(p=>{
+  document.getElementById('cVals'+p).innerHTML=
+   `<div class="cv" data-m="rms"><div class="cl">Vel rms</div><div class="cn" id="c${p}r">--</div></div>`
+  +`<div class="cv" data-m="pk"><div class="cl">Vel Peak</div><div class="cn" id="c${p}p">--</div></div>`
+  +`<div class="cv" data-m="g"><div class="cl">g Peak</div><div class="cn"><span id="c${p}g">--</span><span class="ms" id="c${p}gm">-- m/s²</span></div></div>`;
+  const c=document.getElementById('cSpec'+p);let drag=false;
+  const set=e=>{
+   C.act=p;const g=C.geom[p];
+   if(g&&g.k1>=g.k0){
+    const f=g.q.lo+(e.clientX-c.getBoundingClientRect().left-g.L)/g.pw*(g.q.hi-g.q.lo);
+    C.cur[p]=Math.max(g.k0,Math.min(g.k1,Math.round(f/g.df)));
+    if(C.link)cmpSync(p);
+   }
+   cmpDraw();
+  };
+  c.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button!==0)return;drag=true;try{c.setPointerCapture(e.pointerId);}catch(_){}set(e);});
+  c.addEventListener('pointermove',e=>{if(drag)set(e);});
+  const end=()=>{drag=false;};
+  c.addEventListener('pointerup',end);c.addEventListener('pointercancel',end);c.addEventListener('lostpointercapture',end);
+  document.querySelector('#cp'+p+' .chd').addEventListener('click',e=>{if(e.target.closest('button'))return;C.act=p;cmpDraw();});
+ });
+ const fi=document.getElementById('cFile');
+ document.getElementById('cLoad').addEventListener('click',()=>fi.click());
+ fi.addEventListener('change',()=>{
+  const f=fi.files&&fi.files[0];if(!f)return;
+  const r=new FileReader();
+  r.onload=()=>{
+   try{
+    C.sv=parseSaved(String(r.result),f.name);C.cur.A=null;
+    if(C.link&&C.cur.B!==null)cmpSync('B');
+    document.getElementById('cNameA').textContent=f.name;
+   }catch(err){
+    document.getElementById('cMetaA').innerHTML='<span class="warn">읽기 실패: '+String(err.message).replace(/</g,'&lt;')+'</span>'+(C.sv?' · 이전 파일 유지':'');
+    fi.value='';return;
+   }
+   fi.value='';cmpNums();cmpDraw();
+  };
+  r.onerror=()=>{document.getElementById('cMetaA').textContent='파일을 읽지 못했습니다';fi.value='';};
+  r.readAsText(f);
+ });
+ document.getElementById('cLink').addEventListener('click',()=>{
+  C.link=!C.link;const b=document.getElementById('cLink');
+  b.textContent=C.link?'커서 연동':'커서 각각';b.classList.toggle('on',C.link);
+  if(C.link)cmpSync(C.act);cmpDraw();
+ });
+ const inp=document.getElementById('cYIn'),yb=document.getElementById('cYAuto');
+ inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();inp.blur();}});
+ inp.addEventListener('change',()=>{
+  const v=parseFloat(inp.value.replace(',','.'));
+  if(isFinite(v)&&v>0&&v<=100000){C.yMan[mode]=v;C.yAuto=false;}
+  cmpDraw();inp.value=yFmt(C.yAuto?C.lastAuto:C.yMan[mode]);
+ });
+ yb.addEventListener('click',()=>{if(C.yAuto){C.yMan[mode]=C.lastAuto;C.yAuto=false;}else C.yAuto=true;inp.blur();cmpDraw();});
+ document.getElementById('czAll').addEventListener('click',()=>{C.zoom=null;cmpDraw();});
+ document.getElementById('czOut').addEventListener('click',()=>{const q=cmpRange(),m=(q.lo+q.hi)/2,w=(q.hi-q.lo)*2;cmpZoomSet(m-w/2,m+w/2);});
+ document.getElementById('czIn').addEventListener('click',()=>{
+  const q=cmpRange(),g=C.geom[C.act],k=C.cur[C.act],m=(k!==null&&g)?k*g.df:(q.lo+q.hi)/2,w=(q.hi-q.lo)/2;cmpZoomSet(m-w/2,m+w/2);
+ });
+ const zap=()=>{
+  const ia=document.getElementById('czLo'),ib=document.getElementById('czHi'),H=cmpHiAll();
+  const lo=parseFloat(ia.value.replace(',','.')),hi=parseFloat(ib.value.replace(',','.'));
+  ia.blur();ib.blur();
+  if(isFinite(lo)&&isFinite(hi)&&hi>lo&&lo>=0&&lo<H)cmpZoomSet(lo,Math.min(hi,H));else cmpZoomUI();
+ };
+ document.getElementById('czApply').addEventListener('click',zap);
+ ['czLo','czHi'].forEach(id=>document.getElementById(id).addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();zap();}}));
+ ['cL','cR'].forEach((id,i)=>{
+  const b=document.getElementById(id),dir=i===0?-1:1;
+  b.addEventListener('pointerdown',e=>holdStart(dir,e,cmpMove));
+  ['pointerup','pointercancel','lostpointercapture'].forEach(t=>b.addEventListener(t,holdStop));
+  b.addEventListener('contextmenu',e=>e.preventDefault());
+ });
+ cmpModeUI();cmpZoomUI();cmpNums();
 }
 // ---- (v22) 접속: 보드 와이파이(http://192.168.4.1)로 열리면 WebSocket, 그 밖(GitHub https)은 블루투스 ----
 const USE_BLE=location.protocol!=='http:';
@@ -657,7 +1091,7 @@ async function bleConnect(){
   await bleOpen();
  }catch(err){st.textContent='블루투스 연결 안 됨: '+err.message;bleBtn(true);}
 }
-showOdr();updZoomUI();
+showOdr();updZoomUI();cmpInit();anaUI();
 if(USE_BLE){
  document.getElementById('bBle').addEventListener('click',bleConnect);
  bleBtn(true);document.getElementById('status').textContent='[블루투스 연결]을 누르고 보드를 고르세요';
