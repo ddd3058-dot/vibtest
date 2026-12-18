@@ -94,6 +94,7 @@ canvas{width:100%;display:block;background:linear-gradient(180deg,#050B1E,#03071
 .zrow.atools button[data-a="dual"].on{background:#F2F6FF;color:#0A1433;border-color:#F2F6FF;box-shadow:0 0 12px rgba(242,246,255,.4)}
 .zrow.atgt button.on{background:linear-gradient(90deg,var(--cy),var(--bl));color:#00122E;border-color:var(--cy)}
 .zrow.atools button[data-a="clr"]{color:#FF8CBD;border-color:rgba(255,46,136,.5)}
+.zrow.atools button{white-space:nowrap;padding:0 3px}
 /* 비교 탭 */
 #tabCmp{display:none}
 .cp.act{border-color:var(--cy);box-shadow:0 0 18px rgba(0,240,255,.35),inset 0 0 20px rgba(0,200,255,.1)}
@@ -103,17 +104,28 @@ canvas{width:100%;display:block;background:linear-gradient(180deg,#050B1E,#03071
 .csub{flex:1;min-width:0;font-size:12px;color:var(--mu);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cload{height:34px;padding:0 12px;border:1px solid var(--cy);border-radius:4px;font-size:13px;font-weight:700;white-space:nowrap;color:#00122E;background:linear-gradient(90deg,var(--cy),var(--bl));box-shadow:0 0 12px rgba(0,220,255,.4)}
 .cmeta{font-size:11px;color:var(--mu);margin:4px 0;line-height:1.45}.cmeta .warn{color:#FFB020}
+/* (v37) 비교 탭 압축: 모드 버튼 맨 위, 머리 줄 = 버튼 높이, 값 칸 한 줄 이름 */
+.cmodes.ctop{margin:0 0 8px}.cmodes.ctop button{min-height:36px}
+.cinfo{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:1px}
+.cinfo .cmeta{margin:0;font-size:10.5px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#cpB .cinfo{flex-direction:row;align-items:baseline;gap:6px}
+#cpB .csub{flex:0 0 auto}#cpB .cmeta{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.cp .chd{min-height:34px}.cp .ct{align-self:center}
 .cvals{display:flex;gap:6px;margin:6px 0}
-.cv{flex:1;text-align:center;background:var(--scr);border:1px solid rgba(0,180,255,.28);border-radius:3px;padding:4px 2px}
+.cv{flex:1;min-width:0;text-align:center;background:var(--scr);border:1px solid rgba(0,180,255,.28);border-radius:3px;padding:2px 2px 3px}
 .cv.on{border-color:var(--cy);box-shadow:0 0 12px rgba(0,240,255,.35)}
-.cl{font-size:11px;color:var(--mu)}.cv.on .cl{color:var(--cy);font-weight:700}
-.cn{font:700 19px/1.15 var(--num);color:#7FA8E0;font-variant-numeric:tabular-nums}.cv.on .cn{color:#fff;text-shadow:0 0 8px var(--cy)}.cn .ms{color:var(--mu);font-family:var(--ui)}
+.cl{font-size:10.5px;color:var(--mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cv.on .cl{color:var(--cy);font-weight:700}
+.cn{font:700 18px/1.1 var(--num);color:#7FA8E0;font-variant-numeric:tabular-nums}.cv.on .cn{color:#fff;text-shadow:0 0 8px var(--cy)}.cn .ms{color:var(--mu);font-family:var(--ui)}
 .cspec{height:150px}
 .crd{font-size:12.5px;text-align:center;color:#BFE6FF;margin-top:5px;min-height:16px;font-variant-numeric:tabular-nums}
 .cmodes{display:flex;gap:6px}.cmodes button{flex:1;min-height:40px;font-size:13px}
 .cmodes button.on{background:linear-gradient(90deg,var(--cy),var(--bl));color:#00122E;border-color:var(--cy);font-weight:700}
 .crow{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:7px;flex-wrap:wrap}
 .clink{height:32px;padding:0 12px;font-size:13px}
+.cbtns{display:flex;gap:6px;margin-left:auto}.cbtns .atog,.cbtns .clink{height:32px;padding:0 9px;font-size:12.5px;white-space:nowrap}
+#tabCmp .ymax input{width:62px}
+@media (max-width:380px){#tabCmp .ymax>span{display:none}#tabCmp .ymax input{width:60px;font-size:14px;padding:0 4px}.zrow.atools button{font-size:13px}.cl{font-size:9.5px;letter-spacing:-.2px}#tabCmp .ymax button{min-width:44px;padding:0 7px}.cbtns .atog,.cbtns .clink{padding:0 7px;font-size:12px}}
+#caBox .zrow:first-child{margin-top:6px}
 .clink.on{background:linear-gradient(90deg,var(--cy),var(--bl));color:#00122E;border-color:var(--cy);font-weight:700}
 /* 온도 탭 */
 #tabTemp{display:none}
@@ -167,29 +179,26 @@ canvas{width:100%;display:block;background:linear-gradient(180deg,#050B1E,#03071
 <div class="status" id="rate"></div>
 </div><!-- /tabVib -->
 <div id="tabCmp">
+<div class="cmodes ctop"><button id="cmRms" type="button" onclick="setMode('rms')">Vel rms</button><button id="cmPk" type="button" onclick="setMode('pk')">Vel Peak</button><button id="cmG" type="button" onclick="setMode('g')">g Peak</button></div>
 <div class="panel cp" id="cpA">
- <div class="chd"><span class="ct">저장</span><span class="csub" id="cNameA">파일 없음</span><button id="cLoad" type="button" class="cload">파일 불러오기</button><input id="cFile" type="file" accept=".html,.htm,text/html" style="display:none"></div>
- <div class="cmeta" id="cMetaA">[파일 불러오기]로 화면저장 파일(vib_….html)을 고르세요</div>
+ <div class="chd"><span class="ct">저장</span><div class="cinfo"><span class="csub" id="cNameA">파일 없음</span><span class="cmeta" id="cMetaA">[파일 불러오기]로 화면저장 파일(vib_….html)을 고르세요</span></div><button id="cLoad" type="button" class="cload">파일 불러오기</button><input id="cFile" type="file" accept=".html,.htm,text/html" style="display:none"></div>
  <div class="cvals" id="cValsA"></div>
  <canvas class="cspec" id="cSpecA"></canvas>
  <div class="crd" id="cRdA"></div>
  <div class="ard can" id="cAnA"></div>
 </div>
 <div class="panel cp act" id="cpB">
- <div class="chd"><span class="ct">현재</span><span class="csub" id="cNameB">실시간</span></div>
- <div class="cmeta" id="cMetaB"></div>
+ <div class="chd"><span class="ct">현재</span><div class="cinfo"><span class="csub" id="cNameB">실시간</span><span class="cmeta" id="cMetaB"></span></div></div>
  <div class="cvals" id="cValsB"></div>
  <canvas class="cspec" id="cSpecB"></canvas>
  <div class="crd" id="cRdB"></div>
  <div class="ard can" id="cAnB"></div>
 </div>
 <div class="panel">
- <div class="cmodes"><button id="cmRms" type="button" onclick="setMode('rms')">Vel rms</button><button id="cmPk" type="button" onclick="setMode('pk')">Vel Peak</button><button id="cmG" type="button" onclick="setMode('g')">g Peak</button></div>
- <div class="crow"><div class="ymax"><span>Y max</span><input id="cYIn" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off"><button id="cYAuto" type="button">자동</button></div><button id="cLink" type="button" class="clink on">커서 연동</button></div>
+ <div class="crow" style="margin-top:0"><div class="ymax"><span>Y max</span><input id="cYIn" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off"><button id="cYAuto" type="button">자동</button></div><div class="cbtns"><button id="caTog" type="button" class="atog">분석도구 켜기</button><button id="cLink" type="button" class="clink on">커서 연동</button></div></div>
  <div class="zrow"><button id="czAll" type="button" class="on">전체</button><button id="czOut" type="button">확대 −</button><button id="czIn" type="button">확대 +</button></div>
  <div class="zrow"><span>시작</span><input id="czLo" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off"><span>~ 끝</span><input id="czHi" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off"><span>Hz</span><button id="czApply" type="button" class="za">적용</button></div>
  <div class="cur"><button id="cL" type="button">&#9664;</button><div class="rd" id="cRdD">스펙트럼을 터치하세요</div><button id="cR" type="button">&#9654;</button></div>
- <div class="arow"><div class="ard" id="caHint"></div><button id="caTog" type="button" class="atog">분석 도구 ▸</button></div>
  <div id="caBox" style="display:none">
  <div class="zrow atools"><button type="button" data-a="harm">Harmonic</button><button type="button" data-a="side">Sideband</button><button type="button" data-a="dual">Dual Peak</button><button type="button" data-a="clr">초기화</button></div>
  <div class="zrow atgt" id="caTgt" style="display:none"><span>대상</span><button type="button" data-t="1">기준 1</button><button type="button" data-t="2">기준 2</button><button type="button" data-t="3">같이</button></div>
@@ -216,11 +225,21 @@ canvas{width:100%;display:block;background:linear-gradient(180deg,#050B1E,#03071
 // (v35) 캔버스 색(사이버펑크). 분석 화면이라 움직이는 효과(스윕·스캔라인)는 넣지 않는다
 const TH={grid:'rgba(0,170,255,.16)',axis:'#7FA3D6',title:'#CFE8FF',spec:'#00F0FF',specRGB:'0,200,255',saved:'#B48CFF',savedRGB:'180,140,255',
  cur:'#FF2E88',over:'#FF2E88',trend:'#4D8DFF',trendRGB:'77,141,255',wave:'#8F9BFF',msg:'#5A78A8',font:'"Chakra Petch","Noto Sans KR",Arial'};
-// 현재 경로를 네온 선으로 긋고(약한 번짐) 아래를 옅게 채운다. x0·x1 = 경로 처음·끝 x, yb = 바닥 y, yt = 위 y
+// 현재 경로를 네온 선으로 긋고, rgb가 있으면 아래를 옅게 채운다(점이 적은 추세 그래프만). x0·x1 = 경로 처음·끝 x, yb = 바닥 y, yt = 위 y
+// (v36) shadowBlur는 수천 점 경로에서 한 번에 수백 ms가 걸려 화면 터치가 밀렸다 -> 넓고 옅은 선을 밑에 한 번 더 긋는 방식으로 바꿈
 function neon(ctx,col,rgb,x0,x1,yt,yb,lw){
- ctx.save();ctx.strokeStyle=col;ctx.lineWidth=lw||1.4;ctx.lineJoin='round';ctx.shadowColor=col;ctx.shadowBlur=6;ctx.stroke();ctx.restore();
+ const w=lw||1.4;ctx.save();ctx.strokeStyle=col;ctx.lineJoin='round';ctx.globalAlpha=0.22;ctx.lineWidth=w+3;ctx.stroke();ctx.globalAlpha=1;ctx.lineWidth=w;ctx.stroke();ctx.restore();
  if(!rgb)return;ctx.lineTo(x1,yb);ctx.lineTo(x0,yb);ctx.closePath();
  const g=ctx.createLinearGradient(0,yt,0,yb);g.addColorStop(0,'rgba('+rgb+',.20)');g.addColorStop(1,'rgba('+rgb+',0)');ctx.fillStyle=g;ctx.fill();
+}
+// (v36) 스펙트럼 경로: 빈이 화면 픽셀보다 많으면 픽셀 열마다 최소·최대 두 점만 긋는다(피크 높이는 그대로 보존)
+function specPath(ctx,a,k0,k1,xOf,yOf){
+ ctx.moveTo(xOf(k0),yOf(a[k0]));
+ if(k1-k0<2||Math.abs(xOf(k1)-xOf(k0))*2>=k1-k0){for(let k=k0+1;k<=k1;k++)ctx.lineTo(xOf(k),yOf(a[k]));return;}
+ let col=Math.floor(xOf(k0)),mn=k0,mx=k0;
+ const flush=()=>{if(mn<mx){ctx.lineTo(xOf(mn),yOf(a[mn]));ctx.lineTo(xOf(mx),yOf(a[mx]));}else{ctx.lineTo(xOf(mx),yOf(a[mx]));ctx.lineTo(xOf(mn),yOf(a[mn]));}};
+ for(let k=k0+1;k<=k1;k++){const c=Math.floor(xOf(k));if(c!==col){flush();col=c;mn=mx=k;}else{if(a[k]<a[mn])mn=k;if(a[k]>a[mx])mx=k;}}
+ flush();
 }
 function showTab(which){ // (v23) 진동/온도 탭 전환, (v27) 비교 탭 추가
  const T={vib:['tabVib','tabBtnVib'],cmp:['tabCmp','tabBtnCmp'],temp:['tabTemp','tabBtnTemp']};
@@ -452,7 +471,8 @@ function drawSpectrum(a){
  ctx.save();ctx.beginPath();ctx.rect(L,T-1,pw,ph+3);ctx.clip();
  ctx.beginPath();
  let over=false;
- for(let k=ks;k<=vB;k++){if(a[k]>max)over=true;const x=L+pw*(k-vA)/vN,y=T+ph-(a[k]/max)*ph;if(k===ks)ctx.moveTo(x,y);else ctx.lineTo(x,y);}neon(ctx,TH.spec,TH.specRGB,L+pw*(ks-vA)/vN,L+pw*(vB-vA)/vN,T,T+ph);
+ for(let k=ks;k<=vB;k++)if(a[k]>max){over=true;break;}
+ if(ks<=vB)specPath(ctx,a,ks,vB,k=>L+pw*(k-vA)/vN,v=>T+ph-(v/max)*ph);neon(ctx,TH.spec,null,0,0,0,0);
  ctx.restore();
  if(!yAuto&&over){ctx.save();ctx.fillStyle=TH.over;ctx.font='bold 10px Arial';ctx.textAlign='right';ctx.fillText('▲ 초과',w-R-3,T+11);ctx.restore();}
  updYUI(max);
@@ -789,9 +809,11 @@ function savedMain(D){
   for(let i=0;i<=4;i++){const y=T+ph*i/4;ctx.beginPath();ctx.moveTo(L,y);ctx.lineTo(w-Rm,y);ctx.stroke();ctx.fillStyle='#7FA3D6';ctx.fillText((max*(1-i/4)).toFixed(isG?(max<0.1?4:max<1?3:2):(max<1?2:1)),1,y+3);}
   ctx.save();ctx.beginPath();ctx.rect(L,T-1,pw,ph+3);ctx.clip();ctx.beginPath();
   let over=false;
-  for(let k=ks;k<=vB;k++){if(a[k]>max)over=true;const x=L+pw*(k-vA)/vN,y=T+ph-(a[k]/max)*ph;if(k===ks)ctx.moveTo(x,y);else ctx.lineTo(x,y);}
-  ctx.save();ctx.strokeStyle='#00F0FF';ctx.lineWidth=1.4;ctx.lineJoin='round';ctx.shadowColor='#00F0FF';ctx.shadowBlur=6;ctx.stroke();ctx.restore();
-  {const x0=L+pw*(ks-vA)/vN,x1=L+pw*(vB-vA)/vN;ctx.lineTo(x1,T+ph);ctx.lineTo(x0,T+ph);ctx.closePath();const gr=ctx.createLinearGradient(0,T,0,T+ph);gr.addColorStop(0,'rgba(0,200,255,.20)');gr.addColorStop(1,'rgba(0,200,255,0)');ctx.fillStyle=gr;ctx.fill();}
+  for(let k=ks;k<=vB;k++)if(a[k]>max){over=true;break;}
+  if(ks<=vB){const X=k=>L+pw*(k-vA)/vN,Yv=v=>T+ph-(v/max)*ph;ctx.moveTo(X(ks),Yv(a[ks]));let col=Math.floor(X(ks)),mn=ks,mx=ks;const fl=()=>{if(mn<mx){ctx.lineTo(X(mn),Yv(a[mn]));ctx.lineTo(X(mx),Yv(a[mx]));}else{ctx.lineTo(X(mx),Yv(a[mx]));ctx.lineTo(X(mn),Yv(a[mn]));}};
+   for(let k=ks+1;k<=vB;k++){const c=Math.floor(X(k));if(c!==col){fl();col=c;mn=mx=k;}else{if(a[k]<a[mn])mn=k;if(a[k]>a[mx])mx=k;}}fl();} // 픽셀 열마다 최소·최대(피크 보존)
+  ctx.save();ctx.strokeStyle='#00F0FF';ctx.lineJoin='round';ctx.globalAlpha=0.22;ctx.lineWidth=4.4;ctx.stroke();ctx.globalAlpha=1;ctx.lineWidth=1.4;ctx.stroke();ctx.restore();
+  // (v36) 채움 없음(점이 수천 개라 느림)
   ctx.restore();
   if(man&&over){ctx.save();ctx.fillStyle='#FF2E88';ctx.font='bold 10px Arial';ctx.textAlign='right';ctx.fillText('▲ 초과',w-Rm-3,T+11);ctx.restore();}
   geom={L:L,pw:pw,vA:vA,vB:vB};
@@ -957,7 +979,7 @@ function cmpNums(){
   document.getElementById('c'+p+'r').textContent=n?f(n.r,2):'--';
   document.getElementById('c'+p+'p').textContent=n?f(n.p,2):'--';
   document.getElementById('c'+p+'g').textContent=n?f(n.g,3):'--';
-  document.getElementById('c'+p+'gm').textContent=n?msFmt(n.g):'-- m/s²';
+  document.getElementById('c'+p+'gm').textContent='('+(n?msFmt(n.g):'-- m/s²')+')';
  };
  put('A',C.sv?C.sv.nums:null);put('B',last);
  const s=C.sv;
@@ -989,8 +1011,9 @@ function cmpPanel(p,M,a,q,max){
  ctx.save();ctx.beginPath();ctx.rect(L,T-1,pw,ph+3);ctx.clip();
  ctx.beginPath();
  const ks=Math.max(M.kc,k0-1),ke=Math.min(M.mi,k1+1);let over=false;
- for(let k=ks;k<=ke;k++){if(k>=k0&&k<=k1&&a[k]>max)over=true;const x=xf(k*M.df),y=T+ph-(a[k]/max)*ph;if(k===ks)ctx.moveTo(x,y);else ctx.lineTo(x,y);}
- if(p==='A')neon(ctx,TH.saved,TH.savedRGB,xf(ks*M.df),xf(ke*M.df),T,T+ph);else neon(ctx,TH.spec,TH.specRGB,xf(ks*M.df),xf(ke*M.df),T,T+ph);ctx.restore();
+ for(let k=k0;k<=k1;k++)if(a[k]>max){over=true;break;}
+ if(ks<=ke)specPath(ctx,a,ks,ke,k=>xf(k*M.df),v=>T+ph-(v/max)*ph);
+ neon(ctx,p==='A'?TH.saved:TH.spec,null,0,0,0,0); // (v36) 스펙트럼은 채움 없음(속도)ctx.restore();
  if(!C.yAuto&&over){ctx.save();ctx.fillStyle=TH.over;ctx.font='bold 10px Arial';ctx.textAlign='right';ctx.fillText('▲ 초과',w-R-3,T+11);ctx.restore();}
  if(C.cur[p]!==null)C.cur[p]=Math.max(k0,Math.min(k1,C.cur[p]));
  const base=cmpBase();
@@ -1051,7 +1074,7 @@ function caUI(){
  document.querySelectorAll('#caTgt [data-t]').forEach(b=>b.classList.toggle('on',+b.getAttribute('data-t')===C.tgt));
  document.getElementById('caBox').style.display=C.aOpen?'block':'none';
  const t=document.getElementById('caTog');
- t.textContent=(C.am&&!C.aOpen?AK.NAME[C.am]:'분석 도구')+(C.aOpen?' ▾':' ▸');t.classList.toggle('on',!!C.am);
+ t.textContent=C.aOpen?'분석도구 접기':(C.am?AK.NAME[C.am]+' ▸':'분석도구 켜기');t.classList.toggle('on',!!C.am); // (v38) 커서 연동 왼쪽
 }
 function cmpShiftTo(k){ // 두 선 함께: 대상 쪽 커서를 빈 k로, 두 번째 선은 같은 Hz 간격. 두 선 모두 보이는 범위 안
  const p=C.act,g=C.geom[p];if(!g||g.k1<g.k0||C.cur[p]===null||C.secHz===null)return false;
@@ -1113,7 +1136,7 @@ function cmpInit(){
   document.getElementById('cVals'+p).innerHTML=
    `<div class="cv" data-m="rms"><div class="cl">Vel rms</div><div class="cn" id="c${p}r">--</div></div>`
   +`<div class="cv" data-m="pk"><div class="cl">Vel Peak</div><div class="cn" id="c${p}p">--</div></div>`
-  +`<div class="cv" data-m="g"><div class="cl">g Peak</div><div class="cn"><span id="c${p}g">--</span><span class="ms" id="c${p}gm">-- m/s²</span></div></div>`;
+  +`<div class="cv" data-m="g"><div class="cl">g Peak <span id="c${p}gm">(-- m/s²)</span></div><div class="cn" id="c${p}g">--</div></div>`; // (v37) m/s²는 이름 옆 괄호
   const c=document.getElementById('cSpec'+p);let drag=false,ctl=false;
   const set=e=>{
    C.act=p;const g=C.geom[p];
