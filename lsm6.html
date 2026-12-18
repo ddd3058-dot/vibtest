@@ -1,94 +1,139 @@
 <!doctype html><html lang="ko"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <title>LSM6 Vibration</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Noto+Sans+KR:wght@400;500;700&display=swap">
 <style>
-*{box-sizing:border-box}body{font-family:Arial,sans-serif;margin:0;padding:10px;background:#101418;color:#edf2f7}
-h2{font-size:18px;margin:4px 0 8px}h3{font-size:14px;margin:8px 0 4px}
-.status{font-size:12px;color:#aab7c4;margin-bottom:8px}
-.hd{display:flex;align-items:baseline;justify-content:space-between;gap:8px}.hd .status{margin-bottom:0;white-space:nowrap}
-.panel{background:#1b222a;border:1px solid #303a45;border-radius:8px;padding:8px;margin:8px 0}
-canvas{width:100%;display:block;background:#11171d;border-radius:4px;touch-action:pan-y}
-.trend{height:78px}.wwrap{position:relative}.wave{height:120px}.wbtn{position:absolute;top:3px;right:3px;height:24px;padding:0 10px;background:#26313b;color:#cfd9e3;border:1px solid #3a4652;border-radius:6px;font-size:12px;touch-action:manipulation}.wbtn.man{background:#ffc857;color:#2b1d00;border-color:#ffc857;font-weight:bold}.spectrum{height:180px}
-.vrow{display:flex;align-items:stretch;gap:8px}.values{flex:1;display:flex;justify-content:flex-start;gap:8px}.vsave{flex:0 0 auto;width:66px;padding:0 2px;font-size:14px;font-weight:bold;background:#2e7d32;color:#fff;border:1px solid #43a047;border-radius:8px;touch-action:manipulation}.vsave:active{background:#43a047}.value{flex:0 0 auto;font-size:12px;color:#b7c4d0}.nrow{display:flex;align-items:baseline;justify-content:center;gap:6px;white-space:nowrap}.num{display:inline;font-size:26px;font-weight:bold;color:#fff}
-small{color:#9eabb8}
-.modebar{display:flex;gap:8px;align-items:center;justify-content:center;margin-bottom:4px;font-size:12px;color:#aab7c4}
-.modebar button{background:#26313b;color:#cfd9e3;border:1px solid #3a4652;border-radius:6px;padding:6px 14px;font-size:13px}
-.modebar button.on{background:#58c7fa;color:#06202e;border-color:#58c7fa;font-weight:bold}
-/* (v27) 모드 버튼 높이 통일, g Peak 버튼 안 m/s² 줄 */
-.modebar button{min-height:40px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15}
-.ms{display:block;font-size:10px;font-weight:normal;white-space:nowrap}
-/* (v28) 분석 도구(Harmonic / Sideband / Dual Peak) */
-.arow{display:flex;align-items:center;gap:8px;margin-top:6px}
-.ard{flex:1;min-width:0;font-size:12px;color:#edf2f7;line-height:1.35}
-.ard.can{text-align:center;margin-top:2px;color:#cfd9e3}.ard.can:empty{display:none}
-.atog{height:30px;padding:0 10px;background:#26313b;color:#cfd9e3;border:1px solid #3a4652;border-radius:6px;font-size:12px;white-space:nowrap;touch-action:manipulation}
-.atog.on{border-color:#f39c12;color:#ffd08a}
-.zrow.atools button[data-a="harm"].on{background:#f39c12;color:#1b1200;border-color:#f39c12}
-.zrow.atools button[data-a="side"].on{background:#ff6fae;color:#2a0016;border-color:#ff6fae}
-.zrow.atools button[data-a="dual"].on{background:#2ed3b7;color:#002a23;border-color:#2ed3b7}
-.zrow.atgt button.on{background:#58c7fa;color:#06202e;border-color:#58c7fa}
-/* (v27) 비교 탭 */
-#tabCmp{display:none}
-.cp.act{border-color:#58c7fa;box-shadow:inset 0 0 0 1px #58c7fa}
-.chd{display:flex;align-items:center;gap:8px;cursor:pointer}.ct{font-size:15px;font-weight:bold;white-space:nowrap}
-.cp.act .ct::after{content:' ◀▶';color:#58c7fa;font-size:12px}
-.csub{flex:1;min-width:0;font-size:12px;color:#aab7c4;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.cload{height:34px;padding:0 12px;background:#2e7d32;color:#fff;border:1px solid #43a047;border-radius:7px;font-size:13px;font-weight:bold;touch-action:manipulation;white-space:nowrap}
-.cmeta{font-size:11px;color:#9eabb8;margin:3px 0 4px;line-height:1.4}.cmeta .warn{color:#ffc857}
-.cvals{display:flex;gap:6px;margin:4px 0}.cv{flex:1;text-align:center;background:#151c23;border:1px solid #2b3540;border-radius:6px;padding:3px 2px}
-.cv.on{border-color:#58c7fa}.cl{font-size:11px;color:#aab7c4}.cv.on .cl{color:#58c7fa;font-weight:bold}
-.cn{font-size:20px;font-weight:bold;color:#fff;line-height:1.15}.cn .ms{color:#cfd9e3}
-.cspec{height:150px}
-.crd{font-size:12.5px;text-align:center;color:#edf2f7;margin-top:4px;min-height:16px}
-.cmodes{display:flex;gap:6px}.cmodes button{flex:1;min-height:40px;background:#26313b;color:#cfd9e3;border:1px solid #3a4652;border-radius:6px;font-size:13px;touch-action:manipulation}
-.cmodes button.on{background:#58c7fa;color:#06202e;border-color:#58c7fa;font-weight:bold}
-.crow{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:6px;flex-wrap:wrap}
-.clink{height:32px;padding:0 12px;background:#26313b;color:#cfd9e3;border:1px solid #3a4652;border-radius:6px;font-size:13px;touch-action:manipulation}
-.clink.on{background:#58c7fa;color:#06202e;border-color:#58c7fa;font-weight:bold}
-.cur{display:flex;gap:8px;align-items:center;margin:6px 0 2px}
-.cur button{width:60px;height:44px;font-size:20px;background:#26313b;color:#cfd9e3;border:1px solid #3a4652;border-radius:6px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
-.cur button:active{background:#58c7fa;color:#06202e;border-color:#58c7fa}
-.cur .rd{flex:1;text-align:center;font-size:13px;color:#edf2f7}
+/* (v35) 사이버펑크 색감 · 사각 버튼 · 선택 탭 위 불빛 바(조종 패널) · 분석 화면(스펙트럼)에는 움직이는 효과 없음 */
+:root{color-scheme:dark;--cy:#00F0FF;--bl:#2D6BFF;--mg:#FF2E88;--ink:#DDEEFF;--mu:#7F9DC8;--scr:rgba(2,8,26,.88);--ln:rgba(0,180,255,.45);--ln2:rgba(0,180,255,.28);
+--num:'Chakra Petch','Noto Sans KR',Arial,sans-serif;--ui:'Noto Sans KR',-apple-system,'Segoe UI',Arial,sans-serif}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{background:#050713}
+body{margin:0 auto;padding:10px 10px 24px;max-width:560px;font-family:var(--ui);color:var(--ink);min-height:100vh;
+background:radial-gradient(90% 40% at 50% 0%,rgba(0,150,255,.22),transparent 70%),radial-gradient(70% 35% at 100% 100%,rgba(255,46,136,.12),transparent 70%),
+repeating-linear-gradient(0deg,rgba(0,150,255,.06) 0 1px,transparent 1px 32px),repeating-linear-gradient(90deg,rgba(0,150,255,.06) 0 1px,transparent 1px 32px),#050713;background-attachment:fixed}
+button{font-family:inherit;cursor:pointer;touch-action:manipulation;transition:transform .07s,box-shadow .2s}
+button:active{transform:scale(.97)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--cy);outline-offset:2px}
+input{font-family:var(--num)}
+/* 공통 키(사각) */
+.modebar button,.zrow button,.cur button,.ymax button,.ob button,.atog,.cmodes button,.clink,.wbtn{background:linear-gradient(180deg,#11224A,#0A1433);border:1px solid var(--ln);border-radius:4px;color:#BFE6FF;box-shadow:inset 0 0 8px rgba(0,160,255,.15)}
+/* 탭: 선택 탭 위쪽에 가로 불빛 바 */
+.tabs{display:flex;gap:6px;margin:2px 0 12px}
+.tabs button{flex:1;position:relative;padding:17px 0 10px;border:1px solid var(--ln2);border-radius:4px;background:linear-gradient(180deg,#0F1D42,#081230);color:var(--mu);font:700 15px var(--ui);letter-spacing:.14em;box-shadow:inset 0 1px 0 rgba(255,255,255,.05)}
+.tabs button:before{content:"";position:absolute;top:6px;left:50%;transform:translateX(-50%);width:40px;height:4px;border-radius:2px;background:#0B2A44}
+.tabs button.on{color:#fff;border-color:rgba(0,240,255,.75);box-shadow:0 0 12px rgba(0,200,255,.3),inset 0 0 12px rgba(0,200,255,.12)}
+.tabs button.on:before{background:var(--cy);box-shadow:0 0 10px var(--cy),0 0 3px #fff}
+.blebtn{width:100%;height:50px;margin:0 0 10px;border:1px solid var(--cy);border-radius:4px;font:700 17px var(--ui);letter-spacing:.08em;color:#00122E;background:linear-gradient(90deg,var(--cy),var(--bl));box-shadow:0 0 18px rgba(0,200,255,.5)}
+/* 머리 */
+.hd{display:flex;align-items:center;justify-content:space-between;gap:8px;position:relative;padding-bottom:10px;margin-bottom:6px}
+.hd:after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:linear-gradient(var(--mg),var(--mg)) 0 0/38px 100% no-repeat,linear-gradient(90deg,var(--cy),var(--bl) 60%,transparent);box-shadow:0 0 10px rgba(0,200,255,.6)}
+h2{font:700 17px var(--num);letter-spacing:.05em;margin:4px 0;display:flex;align-items:center;gap:9px;color:#fff;text-shadow:1px 0 rgba(255,46,136,.8),-1px 0 rgba(0,240,255,.8)}
+.led{width:9px;height:9px;background:var(--cy);box-shadow:0 0 10px var(--cy);transform:rotate(45deg);flex:0 0 auto}
+h3{font:700 14px var(--num);letter-spacing:.05em;margin:8px 0 4px;color:var(--cy);text-shadow:0 0 8px rgba(0,240,255,.5)}
+h3:before{content:"//";color:var(--mg);margin-right:6px;text-shadow:0 0 8px var(--mg)}
+.status{font-size:12px;color:var(--mu);margin-bottom:8px}
+.hd .status{margin-bottom:0;white-space:nowrap}
+#measureState{font:700 12px var(--num);letter-spacing:.1em;color:var(--cy);padding:4px 10px;border:1px solid var(--cy);border-radius:3px;background:rgba(0,240,255,.08);box-shadow:0 0 10px rgba(0,240,255,.25)}
+#tempBadge{font:700 15px var(--num);color:#FFB020;white-space:nowrap;text-shadow:0 0 8px rgba(255,176,32,.6)}
+small{color:var(--mu)}
+/* 패널: 네온 테두리 + 모서리 브래킷(움직이지 않음) */
+.panel{position:relative;margin:12px 0;padding:12px;border:1px solid var(--ln);border-radius:3px;background:linear-gradient(180deg,rgba(14,30,70,.85),rgba(6,12,34,.92));box-shadow:0 0 14px rgba(0,140,255,.18),inset 0 0 20px rgba(0,120,255,.08)}
+.panel:before,.panel:after{content:"";position:absolute;width:14px;height:14px;pointer-events:none}
+.panel:before{left:-2px;top:-2px;border-left:3px solid var(--cy);border-top:3px solid var(--cy)}
+.panel:after{right:-2px;bottom:-2px;border-right:3px solid var(--cy);border-bottom:3px solid var(--cy)}
+canvas{width:100%;display:block;background:linear-gradient(180deg,#050B1E,#030714);border:1px solid rgba(0,200,255,.45);border-radius:2px;box-shadow:0 0 12px rgba(0,170,255,.22);touch-action:pan-y}
+.trend{height:80px}.wwrap{position:relative}.wave{height:124px}.spectrum{height:190px}
+.wbtn{position:absolute;top:4px;right:4px;height:26px;padding:0 10px;font-size:12px}
+.wbtn.man{background:linear-gradient(180deg,#FF4F9C,#B0134F);color:#fff;border-color:#FF8CBD;font-weight:700}
+/* ODR(Fmax) 선택 */
+.odrbar{display:flex;gap:6px}.ob{flex:1;text-align:center}
+.ob button{width:100%;height:54px;padding:0;font:700 16px/1 var(--num);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+.ob .od{font:400 10px/1.15 var(--ui);color:var(--mu)}
+.ob button.on{background:linear-gradient(90deg,var(--cy),var(--bl));color:#00122E;border-color:var(--cy);box-shadow:0 0 14px rgba(0,220,255,.5)}.ob button.on .od{color:#06306A}
+/* 숫자 3개 */
+.vrow{display:flex;align-items:stretch;gap:8px}
+.values{flex:1;display:flex;gap:6px;min-width:0}
+.value{flex:1;min-width:0;background:var(--scr);border:1px solid rgba(0,180,255,.28);border-radius:3px;padding:5px 3px 6px;text-align:center}
+.value:has(button.on){border-color:var(--cy);box-shadow:0 0 14px rgba(0,240,255,.4),inset 0 0 12px rgba(0,240,255,.14)}
+.modebar{display:flex;justify-content:center;margin-bottom:3px}
+.modebar button{width:100%;min-height:38px;padding:3px 2px;font-size:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15}
+.modebar button.on{background:linear-gradient(90deg,var(--cy),var(--bl));color:#00122E;border-color:var(--cy);font-weight:700}
+.ms{display:block;font-size:10px;font-weight:400;white-space:nowrap}
+.nrow{display:flex;align-items:baseline;justify-content:center;white-space:nowrap}
+.num{font:700 clamp(18px,5.6vw,24px) var(--num);color:#7FA8E0;font-variant-numeric:tabular-nums}
+.value:has(button.on) .num{color:#fff;text-shadow:0 0 10px var(--cy)}
+.vsave{flex:0 0 58px;border:1px solid #FF8CBD;border-radius:4px;color:#fff;font:700 13px/1.25 var(--ui);background:linear-gradient(180deg,#FF4F9C,#B0134F);box-shadow:0 0 14px rgba(255,46,136,.5),inset 0 0 10px rgba(255,255,255,.18)}
+/* 스펙트럼 머리·Y max */
 .sh{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 8px}
-.sh h3{margin:8px 0 4px}
-.ymax{display:flex;align-items:center;gap:6px;font-size:12px;color:#aab7c4;margin:4px 0}
-.ymax input{width:72px;height:32px;background:#11171d;color:#edf2f7;border:1px solid #3a4652;border-radius:6px;padding:0 8px;font-size:16px;text-align:right}
-.ymax input:focus{border-color:#58c7fa;outline:none}
-.ymax button{height:32px;min-width:52px;padding:0 10px;background:#26313b;color:#cfd9e3;border:1px solid #3a4652;border-radius:6px;font-size:13px;user-select:none;-webkit-user-select:none;touch-action:manipulation}
-.ymax button.man{background:#ffc857;color:#2b1d00;border-color:#ffc857;font-weight:bold}
-.odrbar{display:flex;gap:8px;margin:2px 0 0}.ob{flex:1;text-align:center;font-size:12px;color:#aab7c4}
-.ob button{width:100%;height:40px;padding:0;font-size:17px;line-height:0.95;font-weight:bold;background:#26313b;color:#cfd9e3;border:1px solid #3a4652;border-radius:8px;touch-action:manipulation;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:visible}
-.ob button.on{background:#58c7fa;color:#06202e;border-color:#58c7fa}.ob .od{font-size:12px;line-height:1;font-weight:normal}
-.blebtn{width:100%;height:50px;margin:0 0 8px;font-size:17px;font-weight:bold;background:#2e7d32;color:#fff;border:1px solid #43a047;border-radius:8px;touch-action:manipulation}.blebtn:active{background:#43a047}
-/* (v23) 화면 탭·온도 (ADXL345 페이지와 같음) */
-.tabs{display:flex;gap:6px;margin:2px 0 10px}
-.tabs button{flex:1;padding:11px 8px;border:1px solid #3a4652;border-radius:7px;background:#26313b;color:#cfd9e3;font-size:15px;font-weight:bold}
-.tabs button.on{background:#58c7fa;color:#06202e;border-color:#58c7fa}
+.ymax{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--mu);margin:4px 0}
+.ymax input,.zrow input{background:var(--scr);color:var(--cy);border:1px solid rgba(0,180,255,.4);border-radius:3px;padding:0 8px;font-size:16px;font-weight:600;text-align:right}
+.ymax input{width:72px;height:32px}
+.ymax input:focus,.zrow input:focus{border-color:var(--cy);outline:none}
+.ymax button{height:32px;min-width:52px;padding:0 10px;font-size:13px;user-select:none;-webkit-user-select:none}
+.ymax button.man{background:linear-gradient(180deg,#FF4F9C,#B0134F);color:#fff;border-color:#FF8CBD;font-weight:700}
+/* 확대 줄 */
+.zrow{display:flex;gap:6px;align-items:center;margin-top:7px}
+.zrow button{flex:1;height:34px;font-size:14px;font-weight:700;user-select:none;-webkit-user-select:none}
+.zrow button.on{background:linear-gradient(90deg,var(--cy),var(--bl));color:#00122E;border-color:var(--cy)}
+.zrow button.za{flex:0 0 auto;padding:0 14px;background:linear-gradient(180deg,#FF4F9C,#B0134F);color:#fff;border-color:#FF8CBD}
+.zrow input{flex:1;width:0;min-width:0;height:36px}
+.zrow span{font-size:13px;color:var(--mu);white-space:nowrap}
+/* 커서 줄 */
+.cur{display:flex;gap:8px;align-items:center;margin:8px 0 2px}
+.cur button{width:58px;height:42px;font-size:18px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.cur button:active{background:linear-gradient(90deg,var(--cy),var(--bl));color:#00122E}
+.cur .rd{flex:1;min-width:0;text-align:center;font-size:12.5px;color:#BFE6FF;background:var(--scr);border:1px solid rgba(0,180,255,.3);border-radius:3px;padding:7px 3px;font-variant-numeric:tabular-nums}
+/* 분석 도구 */
+.arow{display:flex;align-items:center;gap:8px;margin-top:7px}
+.ard{flex:1;min-width:0;font-size:12px;color:var(--ink);line-height:1.4}
+.ard.can{text-align:center;margin-top:3px;color:#BFE6FF}.ard.can:empty{display:none}
+.atog{height:30px;padding:0 10px;font-size:12px;white-space:nowrap}
+.atog.on{border-color:#FFB020;color:#FFD27A;box-shadow:0 0 10px rgba(255,176,32,.35)}
+.zrow.atools button[data-a="harm"].on{background:#FFB020;color:#241600;border-color:#FFB020;box-shadow:0 0 12px rgba(255,176,32,.5)}
+.zrow.atools button[data-a="side"].on{background:#B8FF3C;color:#1A2600;border-color:#B8FF3C;box-shadow:0 0 12px rgba(184,255,60,.45)}
+.zrow.atools button[data-a="dual"].on{background:#F2F6FF;color:#0A1433;border-color:#F2F6FF;box-shadow:0 0 12px rgba(242,246,255,.4)}
+.zrow.atgt button.on{background:linear-gradient(90deg,var(--cy),var(--bl));color:#00122E;border-color:var(--cy)}
+.zrow.atools button[data-a="clr"]{color:#FF8CBD;border-color:rgba(255,46,136,.5)}
+/* 비교 탭 */
+#tabCmp{display:none}
+.cp.act{border-color:var(--cy);box-shadow:0 0 18px rgba(0,240,255,.35),inset 0 0 20px rgba(0,200,255,.1)}
+.chd{display:flex;align-items:center;gap:8px;cursor:pointer}
+.ct{font:700 15px var(--num);letter-spacing:.06em;white-space:nowrap;color:#fff}
+.cp.act .ct::after{content:' ◀▶';color:var(--cy);font-size:12px;text-shadow:0 0 8px var(--cy)}
+.csub{flex:1;min-width:0;font-size:12px;color:var(--mu);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cload{height:34px;padding:0 12px;border:1px solid var(--cy);border-radius:4px;font-size:13px;font-weight:700;white-space:nowrap;color:#00122E;background:linear-gradient(90deg,var(--cy),var(--bl));box-shadow:0 0 12px rgba(0,220,255,.4)}
+.cmeta{font-size:11px;color:var(--mu);margin:4px 0;line-height:1.45}.cmeta .warn{color:#FFB020}
+.cvals{display:flex;gap:6px;margin:6px 0}
+.cv{flex:1;text-align:center;background:var(--scr);border:1px solid rgba(0,180,255,.28);border-radius:3px;padding:4px 2px}
+.cv.on{border-color:var(--cy);box-shadow:0 0 12px rgba(0,240,255,.35)}
+.cl{font-size:11px;color:var(--mu)}.cv.on .cl{color:var(--cy);font-weight:700}
+.cn{font:700 19px/1.15 var(--num);color:#7FA8E0;font-variant-numeric:tabular-nums}.cv.on .cn{color:#fff;text-shadow:0 0 8px var(--cy)}.cn .ms{color:var(--mu);font-family:var(--ui)}
+.cspec{height:150px}
+.crd{font-size:12.5px;text-align:center;color:#BFE6FF;margin-top:5px;min-height:16px;font-variant-numeric:tabular-nums}
+.cmodes{display:flex;gap:6px}.cmodes button{flex:1;min-height:40px;font-size:13px}
+.cmodes button.on{background:linear-gradient(90deg,var(--cy),var(--bl));color:#00122E;border-color:var(--cy);font-weight:700}
+.crow{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:7px;flex-wrap:wrap}
+.clink{height:32px;padding:0 12px;font-size:13px}
+.clink.on{background:linear-gradient(90deg,var(--cy),var(--bl));color:#00122E;border-color:var(--cy);font-weight:700}
+/* 온도 탭 */
 #tabTemp{display:none}
-.tempPanel{min-height:55vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
-.tempLabel{font-size:18px;color:#aab7c4;margin-bottom:14px}
-.tempNumber{font-size:clamp(64px,18vw,112px);font-weight:bold;line-height:1.05;color:#fff;font-variant-numeric:tabular-nums}
-.tempUnit{font-size:30px;color:#cfd9e3;margin-left:5px}
+.tempPanel{min-height:58vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.tempLabel{font:600 14px var(--num);color:var(--cy);letter-spacing:.2em;margin-bottom:14px}
 .tempMain{display:flex;align-items:baseline;justify-content:center;white-space:nowrap}
-.tempAmbient{margin-top:34px;padding-top:20px;border-top:1px solid #35414d;width:85%;font-size:17px;color:#aab7c4}
-.tempAmbient strong{display:block;margin-top:7px;font-size:34px;color:#edf2f7;font-variant-numeric:tabular-nums}
-.tempStatus{margin-top:22px;font-size:13px;color:#aab7c4}
-.emisBox{width:88%;margin-top:22px;padding:14px;background:#11171d;border:1px solid #3a4652;border-radius:8px;text-align:left}
-.emisRow{display:flex;align-items:center;gap:8px;margin-top:8px}.emisRow input{min-width:0;flex:1;height:44px;background:#1b222a;color:#fff;border:1px solid #536170;border-radius:6px;padding:0 10px;font-size:20px;text-align:center}.emisRow button{height:44px;padding:0 14px;background:#58c7fa;color:#06202e;border:0;border-radius:6px;font-weight:bold;font-size:15px}
-.emisNote{font-size:11px;color:#9eabb8;margin-top:8px;line-height:1.5}
-.emisWarn{color:#ff8a80!important;font-weight:bold}
-.irBtn{margin-top:20px;width:88%;height:58px;border-radius:9px;border:1px solid #3a4652;background:#26313b;color:#fff;font-size:21px;font-weight:bold;touch-action:manipulation;user-select:none;-webkit-user-select:none}
-.irBtn.on{background:#d9453d;border-color:#d9453d}
-.tempNumber.dim{color:#7d8996}
-#tempBadge{font-size:15px;font-weight:bold;color:#ffc857;white-space:nowrap}
-/* (v26) Fmax 버튼 안에 ODR·Δf, 숫자 줄 오른쪽 [화면저장], 확대 줄 버튼 33 px, 스펙트럼 정보 줄은 맨 아래 참고 줄로 */
-/* (v24) 스펙트럼 가로 확대 줄 */
-.zrow{display:flex;gap:6px;align-items:center;margin-top:6px}
-.zrow button{flex:1;height:33px;font-size:15px;font-weight:bold;background:#26313b;color:#cfd9e3;border:1px solid #3a4652;border-radius:6px;user-select:none;-webkit-user-select:none;touch-action:manipulation}
-.zrow button:active{background:#58c7fa;color:#06202e;border-color:#58c7fa}.zrow button.on{background:#3a4652;color:#fff}
-.zrow button.za{flex:0 0 auto;padding:0 14px}
-.zrow input{flex:1;width:0;min-width:0;height:40px;background:#11171d;color:#edf2f7;border:1px solid #3a4652;border-radius:6px;padding:0 6px;font-size:16px;text-align:right}
-.zrow input:focus{border-color:#58c7fa;outline:none}.zrow span{font-size:13px;color:#aab7c4;white-space:nowrap}
+.tempNumber{font:700 clamp(60px,17vw,104px)/1.05 var(--num);color:#E8FBFF;font-variant-numeric:tabular-nums;text-shadow:0 0 12px var(--cy),0 0 30px #00B3FF}
+.tempNumber.dim{color:#1F3F66;text-shadow:none}
+.tempUnit{font:600 28px var(--num);color:var(--cy);margin-left:5px}
+.irBtn{margin-top:22px;width:88%;height:56px;border-radius:4px;font:700 19px var(--ui);letter-spacing:.14em;color:#00122E;border:1px solid var(--cy);background:linear-gradient(90deg,var(--cy),var(--bl));box-shadow:0 0 18px rgba(0,200,255,.5);user-select:none;-webkit-user-select:none}
+.irBtn.on{color:#fff;border-color:#FF8CBD;background:linear-gradient(180deg,#FF4F9C,#B0134F);box-shadow:0 0 18px rgba(255,46,136,.55)}
+.emisBox{width:88%;margin-top:22px;padding:14px;background:var(--scr);border:1px solid rgba(0,180,255,.35);border-radius:3px;text-align:left}
+.emisRow{display:flex;align-items:center;gap:8px;margin-top:8px}
+.emisRow input{min-width:0;flex:1;height:44px;background:#050B1E;color:var(--cy);border:1px solid rgba(0,180,255,.4);border-radius:3px;padding:0 10px;font-size:20px;font-weight:700;text-align:center}
+.emisRow button{height:44px;padding:0 16px;border:1px solid #FF8CBD;border-radius:3px;background:linear-gradient(180deg,#FF4F9C,#B0134F);color:#fff;font-weight:700;font-size:15px}
+.emisNote{font-size:11px;color:var(--mu);margin-top:8px;line-height:1.55}
+.emisWarn{color:#FF6B9E!important;font-weight:700}
+.tempAmbient{margin-top:30px;padding-top:18px;border-top:1px solid rgba(0,180,255,.35);width:85%;font-size:15px;color:var(--mu)}
+.tempAmbient strong{display:block;margin-top:7px;font:700 32px/1 var(--num);color:var(--cy);text-shadow:0 0 12px var(--cy);font-variant-numeric:tabular-nums}
+.tempStatus{margin-top:20px;font-size:13px;color:var(--mu)}
 </style></head><body>
 <button id="bBle" class="blebtn" type="button" style="display:none">블루투스 연결</button>
 <div class="tabs">
@@ -97,7 +142,7 @@ small{color:#9eabb8}
  <button id="tabBtnTemp" type="button" onclick="showTab('temp')">온도</button>
 </div>
 <div id="tabVib">
-<div class="hd"><h2>LSM6 실시간 진동</h2><span id="tempBadge" style="display:none"></span><div class="status" id="measureState">측정 중</div></div>
+<div class="hd"><h2><span class="led"></span>LSM6 실시간 진동</h2><span id="tempBadge" style="display:none"></span><div class="status" id="measureState">측정 중</div></div>
 <div class="status" id="status">ESP32 접속 대기 중...</div>
 <div class="panel"><div class="odrbar"><div class="ob"><button id="o1920" onclick="setOdr(1920)">750 Hz<span class="od" id="d1920"></span></button></div><div class="ob"><button id="o3840" onclick="setOdr(3840)">1500 Hz<span class="od" id="d3840"></span></button></div><div class="ob"><button id="o7680" onclick="setOdr(7680)">3000 Hz<span class="od" id="d7680"></span></button></div></div><div class="status" id="odrState" style="text-align:center;margin:4px 0 0"></div></div>
 <div class="panel vrow"><div class="values">
@@ -168,6 +213,15 @@ small{color:#9eabb8}
  </div>
 </div>
 <script>
+// (v35) 캔버스 색(사이버펑크). 분석 화면이라 움직이는 효과(스윕·스캔라인)는 넣지 않는다
+const TH={grid:'rgba(0,170,255,.16)',axis:'#7FA3D6',title:'#CFE8FF',spec:'#00F0FF',specRGB:'0,200,255',saved:'#B48CFF',savedRGB:'180,140,255',
+ cur:'#FF2E88',over:'#FF2E88',trend:'#4D8DFF',trendRGB:'77,141,255',wave:'#8F9BFF',msg:'#5A78A8',font:'"Chakra Petch","Noto Sans KR",Arial'};
+// 현재 경로를 네온 선으로 긋고(약한 번짐) 아래를 옅게 채운다. x0·x1 = 경로 처음·끝 x, yb = 바닥 y, yt = 위 y
+function neon(ctx,col,rgb,x0,x1,yt,yb,lw){
+ ctx.save();ctx.strokeStyle=col;ctx.lineWidth=lw||1.4;ctx.lineJoin='round';ctx.shadowColor=col;ctx.shadowBlur=6;ctx.stroke();ctx.restore();
+ if(!rgb)return;ctx.lineTo(x1,yb);ctx.lineTo(x0,yb);ctx.closePath();
+ const g=ctx.createLinearGradient(0,yt,0,yb);g.addColorStop(0,'rgba('+rgb+',.20)');g.addColorStop(1,'rgba('+rgb+',0)');ctx.fillStyle=g;ctx.fill();
+}
 function showTab(which){ // (v23) 진동/온도 탭 전환, (v27) 비교 탭 추가
  const T={vib:['tabVib','tabBtnVib'],cmp:['tabCmp','tabBtnCmp'],temp:['tabTemp','tabBtnTemp']};
  for(const k in T){document.getElementById(T[k][0]).style.display=k===which?'block':'none';document.getElementById(T[k][1]).classList.toggle('on',k===which);}
@@ -204,19 +258,19 @@ function drawWave(){
  const {ctx,w,h}=wfG; ctx.clearRect(0,0,w,h);
  const L=39,R=7,T=16,B=14, pw=w-L-R, ph=h-T-B, mid=T+ph/2;
  const S=mode==='g'?wfSnapG:wfSnap, n=S?S.length:0, ms=n?Math.round(n*1000/WF_FS):WF_DEF_MS;
- ctx.strokeStyle='#35414d';ctx.lineWidth=1;
+ ctx.strokeStyle=TH.grid;ctx.lineWidth=1;
  for(let i=0;i<=4;i++){const y=T+ph*i/4;ctx.beginPath();ctx.moveTo(L,y);ctx.lineTo(w-R,y);ctx.stroke();}
  for(let i=0;i<=4;i++){const x=L+pw*i/4;ctx.beginPath();ctx.moveTo(x,T);ctx.lineTo(x,T+ph);ctx.stroke();}
- ctx.fillStyle='#edf2f7';ctx.font='bold 11px Arial';ctx.fillText(`Z Time wave Form ${mode==='g'?'가속도 (g)':'속도 (mm/s)'} - ${ms}ms`,L,12);
- ctx.fillStyle='#aab7c4';ctx.font='10px Arial';ctx.fillText('0',L,h-2);ctx.fillText(`${ms} ms`,w-R-36,h-2);
+ ctx.fillStyle=TH.title;ctx.font='bold 11px '+TH.font;ctx.fillText(`Z Time wave Form ${mode==='g'?'가속도 (g)':'속도 (mm/s)'} - ${ms}ms`,L,12);
+ ctx.fillStyle=TH.axis;ctx.font='10px '+TH.font;ctx.fillText('0',L,h-2);ctx.fillText(`${ms} ms`,w-R-36,h-2);
  if(!n)return;
  let mx=0; for(let i=0;i<n;i++){const a=Math.abs(S[i]);if(a>mx)mx=a;}
  const sc=Math.max(mode==='g'?WF_MIN_G:WF_MIN_Y,mx*1.2), f=v=>String(+v.toPrecision(2));
- ctx.fillStyle='#aab7c4';ctx.fillText(f(sc),2,T+8);ctx.fillText('0',27,mid+3);ctx.fillText('-'+f(sc),2,T+ph);
+ ctx.fillStyle=TH.axis;ctx.fillText(f(sc),2,T+8);ctx.fillText('0',27,mid+3);ctx.fillText('-'+f(sc),2,T+ph);
  ctx.save();ctx.beginPath();ctx.rect(L,T-1,pw,ph+2);ctx.clip();
- ctx.strokeStyle='#58c7fa';ctx.lineWidth=1.4;ctx.beginPath();
+ ctx.beginPath();
  for(let i=0;i<n;i++){const x=L+i*pw/(n-1), y=mid-(S[i]/sc)*(ph/2);if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);}
- ctx.stroke();ctx.restore();
+ neon(ctx,TH.wave,null,0,0,0,0,1.4);ctx.restore();
 }
 (function(){
  const b=document.getElementById('bWf');
@@ -226,7 +280,7 @@ function drawWave(){
 // 진동 탭과 저장 파일이 같은 코드를 쓴다(저장 파일에는 이 함수 원문을 넣는다). 이 함수 안에는 바깥 변수를 쓰지 않는다.
 // Harmonic = 기준(빨간 커서) 1x~25x, Sideband = 중심 ± n x 간격(n=1~15, 간격 = 두 번째 선 - 중심), Dual Peak = 두 번째 Peak 선 + Δf
 function anaKit(){
- const COL={harm:'#f39c12',side:'#ff6fae',dual:'#2ed3b7'},NAME={harm:'Harmonic',side:'Sideband',dual:'Dual Peak'};
+ const COL={harm:'#FFB020',side:'#B8FF3C',dual:'#F2F6FF'},NAME={harm:'Harmonic',side:'Sideband',dual:'Dual Peak'};
  const two=m=>m==='side'||m==='dual';
  function lines(m,b,s){ // b, s = Hz (s = 두 번째 선, 없으면 null)
   const o=[];if(!m||b===null)return o;
@@ -372,42 +426,42 @@ function sizeCanvas(c){
 }
 function drawLine(id,arr,label){
  const c=document.getElementById(id),{ctx,w,h}=sizeCanvas(c);
- ctx.clearRect(0,0,w,h); ctx.strokeStyle='#35414d';ctx.lineWidth=1;
+ ctx.clearRect(0,0,w,h); ctx.strokeStyle=TH.grid;ctx.lineWidth=1;
  for(let i=1;i<=3;i++){let y=8+(h-22)*i/3;ctx.beginPath();ctx.moveTo(35,y);ctx.lineTo(w-5,y);ctx.stroke();}
  let max=mode==='g'?0.05:1;for(const p of arr)max=Math.max(max,val(p)*1.15);
- ctx.fillStyle='#edf2f7';ctx.font='bold 11px Arial';ctx.fillText(label,38,13);
- ctx.fillStyle='#aab7c4';ctx.font='10px Arial';ctx.fillText(max.toFixed(mode==='g'?(max<1?3:2):(max<10?1:0)),2,13);ctx.fillText('0',19,h-13);
+ ctx.fillStyle=TH.title;ctx.font='bold 11px '+TH.font;ctx.fillText(label,38,13);
+ ctx.fillStyle=TH.axis;ctx.font='10px '+TH.font;ctx.fillText(max.toFixed(mode==='g'?(max<1?3:2):(max<10?1:0)),2,13);ctx.fillText('0',19,h-13);
  ctx.fillText('-30 s',35,h-2);ctx.fillText('now',w-28,h-2);
  if(arr.length<2)return;
- ctx.strokeStyle='#58c7fa';ctx.lineWidth=1.8;ctx.beginPath();
- arr.forEach((p,i)=>{const x=35+i*(w-42)/(trendN-1),y=h-16-(val(p)/max)*(h-25);if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);});ctx.stroke();
+ ctx.beginPath();
+ arr.forEach((p,i)=>{const x=35+i*(w-42)/(trendN-1),y=h-16-(val(p)/max)*(h-25);if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);});neon(ctx,TH.trend,TH.trendRGB,35,35+(arr.length-1)*(w-42)/(trendN-1),8,h-16,1.8);
 }
 function drawSpectrum(a){
  const c=document.getElementById('spec'),{ctx,w,h}=sizeCanvas(c);
  ctx.clearRect(0,0,w,h);const L=39,R=7,T=8,B=24, pw=w-L-R,ph=h-T-B;
- ctx.strokeStyle='#35414d';ctx.lineWidth=1;
+ ctx.strokeStyle=TH.grid;ctx.lineWidth=1;
  const maxIndex=Math.min(a.length-1,Math.floor(maxHz/DF));
  const [vA,vB]=viewIdx(maxIndex),vN=Math.max(1,vB-vA),vSp=(vB-vA)*DF; // (v24) 보이는 빈 범위
- for(let i=0;i<=5;i++){let x=L+pw*i/5;ctx.beginPath();ctx.moveTo(x,T);ctx.lineTo(x,T+ph);ctx.stroke();ctx.fillStyle='#aab7c4';ctx.font='10px Arial';
+ for(let i=0;i<=5;i++){let x=L+pw*i/5;ctx.beginPath();ctx.moveTo(x,T);ctx.lineTo(x,T+ph);ctx.stroke();ctx.fillStyle=TH.axis;ctx.font='10px '+TH.font;
   const t=zoom?zFmt((vA+vN*i/5)*DF,vSp):String(i*maxHz/5|0),tw=ctx.measureText(t).width;ctx.fillText(t,Math.max(2,Math.min(x-tw/2,w-tw-1)),h-7);} // (v25) 전체 보기도 눈금 가운데 + 끝 숫자 화면 안으로
  const kCut=Math.min(Math.max(0,Math.ceil(SPEC_LOW_CUT_HZ/DF-1e-9)),a.length-1);
  const ks=Math.max(kCut,vA);
  let max=0;if(!zoom){for(let i=kCut;i<a.length;i++)if(a[i]>max)max=a[i];}else{for(let i=ks;i<=vB;i++)if(a[i]>max)max=a[i];}max=Math.max(max,mode==='g'?0.001:0.01)*1.1;
  lastAutoMax=max; if(!yAuto)max=getManual(); lastShownMax=max;
- for(let i=0;i<=4;i++){let y=T+ph*i/4;ctx.beginPath();ctx.moveTo(L,y);ctx.lineTo(w-R,y);ctx.stroke();ctx.fillStyle='#aab7c4';ctx.fillText((max*(1-i/4)).toFixed(mode==='g'?(max<0.1?4:max<1?3:2):(max<1?2:1)),1,y+3);}
+ for(let i=0;i<=4;i++){let y=T+ph*i/4;ctx.beginPath();ctx.moveTo(L,y);ctx.lineTo(w-R,y);ctx.stroke();ctx.fillStyle=TH.axis;ctx.fillText((max*(1-i/4)).toFixed(mode==='g'?(max<0.1?4:max<1?3:2):(max<1?2:1)),1,y+3);}
  ctx.save();ctx.beginPath();ctx.rect(L,T-1,pw,ph+3);ctx.clip();
- ctx.strokeStyle='#ffc857';ctx.lineWidth=1.4;ctx.beginPath();
+ ctx.beginPath();
  let over=false;
- for(let k=ks;k<=vB;k++){if(a[k]>max)over=true;const x=L+pw*(k-vA)/vN,y=T+ph-(a[k]/max)*ph;if(k===ks)ctx.moveTo(x,y);else ctx.lineTo(x,y);}ctx.stroke();
+ for(let k=ks;k<=vB;k++){if(a[k]>max)over=true;const x=L+pw*(k-vA)/vN,y=T+ph-(a[k]/max)*ph;if(k===ks)ctx.moveTo(x,y);else ctx.lineTo(x,y);}neon(ctx,TH.spec,TH.specRGB,L+pw*(ks-vA)/vN,L+pw*(vB-vA)/vN,T,T+ph);
  ctx.restore();
- if(!yAuto&&over){ctx.save();ctx.fillStyle='#ff5a5a';ctx.font='bold 10px Arial';ctx.textAlign='right';ctx.fillText('▲ 초과',w-R-3,T+11);ctx.restore();}
+ if(!yAuto&&over){ctx.save();ctx.fillStyle=TH.over;ctx.font='bold 10px Arial';ctx.textAlign='right';ctx.fillText('▲ 초과',w-R-3,T+11);ctx.restore();}
  updYUI(max);
  specGeom={L,T,pw,ph,maxIndex,kCut,vA,vB};specDrawn=a;
  if(curIdx!==null)curIdx=Math.max(vA,Math.min(curIdx,vB)); // (v24) 보이는 범위 안으로
  if(anaM&&curIdx!==null)AK.draw(ctx,AK.lines(anaM,curIdx*DF,secIdx===null?null:secIdx*DF),f=>L+pw*(f/DF-vA)/vN,vA*DF,vB*DF,T,ph); // (v28) 분석 선(빨간 커서 아래)
  if(curIdx!==null){
   const cx=L+pw*(curIdx-vA)/vN;
-  ctx.save();ctx.strokeStyle='#dc143c';ctx.globalAlpha=0.9;ctx.lineWidth=1.2;
+  ctx.save();ctx.strokeStyle=TH.cur;ctx.shadowColor=TH.cur;ctx.shadowBlur=6;ctx.globalAlpha=0.9;ctx.lineWidth=1.2;
   ctx.beginPath();ctx.moveTo(cx,T);ctx.lineTo(cx,T+ph);ctx.stroke();ctx.restore();
  }
  updCurRead();anaRead();
@@ -669,27 +723,34 @@ setInterval(()=>{gShown=gMax;gMax=0;},10000);
 // ---- (v21) 저장: 현재 숫자 + 스펙트럼을 HTML 한 파일로 폰에 내려받는다 ----
 // (v27) 저장 형식 v2: 원본 스펙트럼(보드가 보낸 속도 Peak 진폭, mm/s) 1개 + fs·Δf·N + 숫자 3개.
 // 파일 안 <script type="application/json" id="vibData">에 넣어 저장 파일 자체(세 모드 전환)와 비교 탭이 같은 값을 읽는다.
-const SAVE_CSS='*{box-sizing:border-box}body{font-family:Arial,sans-serif;margin:0;padding:10px;background:#101418;color:#edf2f7}'
-+'h2{font-size:18px;margin:4px 0 8px}h3{font-size:14px;margin:8px 0 4px}.status{font-size:12px;color:#aab7c4;margin-bottom:4px}'
-+'.panel{background:#1b222a;border:1px solid #303a45;border-radius:8px;padding:8px;margin:8px 0}'
-+'canvas{width:100%;height:180px;display:block;background:#11171d;border-radius:4px;touch-action:pan-y}'
-+'.values{display:flex;justify-content:center;gap:14px}.value{flex:0 0 auto;font-size:12px;color:#b7c4d0;text-align:center}'
-+'.lab{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;min-height:40px;line-height:1.15;padding:6px 14px;margin-bottom:4px;border:1px solid #3a4652;border-radius:6px;background:#26313b;color:#cfd9e3;font-size:13px;font-family:inherit;touch-action:manipulation}'
-+'.lab.on{background:#58c7fa;color:#06202e;border-color:#58c7fa;font-weight:bold}.num{font-size:26px;font-weight:bold;color:#fff}'
+const SAVE_CSS=':root{color-scheme:dark;--cy:#00F0FF;--bl:#2D6BFF;--mg:#FF2E88;--mu:#7F9DC8;--scr:rgba(2,8,26,.88);--ln:rgba(0,180,255,.45)}'
++'*{box-sizing:border-box}html{background:#050713}body{font-family:"Noto Sans KR",-apple-system,"Segoe UI",Arial,sans-serif;margin:0 auto;padding:10px;max-width:760px;color:#DDEEFF;'
++'background:radial-gradient(90% 40% at 50% 0%,rgba(0,150,255,.22),transparent 70%),repeating-linear-gradient(0deg,rgba(0,150,255,.06) 0 1px,transparent 1px 32px),repeating-linear-gradient(90deg,rgba(0,150,255,.06) 0 1px,transparent 1px 32px),#050713;background-attachment:fixed}'
++'h2{font:700 18px "Chakra Petch",Arial,sans-serif;margin:4px 0 8px;color:#fff;text-shadow:1px 0 rgba(255,46,136,.8),-1px 0 rgba(0,240,255,.8)}'
++'h3{font:700 14px "Chakra Petch",Arial,sans-serif;margin:4px 0 8px;color:var(--cy)}h3:before{content:"//";color:var(--mg);margin-right:6px}'
++'.status{font-size:12px;color:var(--mu);margin-bottom:4px}'
++'.panel{position:relative;background:linear-gradient(180deg,rgba(14,30,70,.85),rgba(6,12,34,.92));border:1px solid var(--ln);border-radius:3px;padding:10px;margin:10px 0;box-shadow:0 0 14px rgba(0,140,255,.18)}'
++'canvas{width:100%;height:200px;display:block;background:linear-gradient(180deg,#050B1E,#030714);border:1px solid rgba(0,200,255,.45);border-radius:2px;touch-action:pan-y}'
++'.values{display:flex;justify-content:center;gap:8px}.value{flex:1;max-width:150px;font-size:12px;color:var(--mu);text-align:center;background:var(--scr);border:1px solid rgba(0,180,255,.28);border-radius:3px;padding:5px 3px}'
++'.lab{display:inline-flex;width:100%;flex-direction:column;align-items:center;justify-content:center;min-height:40px;line-height:1.15;padding:4px 6px;margin-bottom:4px;border:1px solid var(--ln);border-radius:4px;background:linear-gradient(180deg,#11224A,#0A1433);color:#BFE6FF;font-size:13px;font-family:inherit;touch-action:manipulation}'
++'.lab.on{background:linear-gradient(90deg,var(--cy),var(--bl));color:#00122E;border-color:var(--cy);font-weight:bold}'
++'.num{font:700 24px "Chakra Petch",Arial,sans-serif;color:#7FA8E0}.value:has(.lab.on){border-color:var(--cy);box-shadow:0 0 12px rgba(0,240,255,.35)}.value:has(.lab.on) .num{color:#fff;text-shadow:0 0 10px var(--cy)}'
 +'.ms{display:block;font-size:10px;font-weight:normal;white-space:nowrap}'
-+'.cur{display:flex;gap:8px;align-items:center;margin:6px 0 2px}'
-+'.cur button{width:60px;height:44px;font-size:20px;background:#26313b;color:#cfd9e3;border:1px solid #3a4652;border-radius:6px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation}'
-+'.cur button:active{background:#58c7fa;color:#06202e;border-color:#58c7fa}.cur .rd{flex:1;text-align:center;font-size:13px;color:#edf2f7}small{color:#9eabb8}'
-+'.zrow{display:flex;gap:6px;align-items:center;margin-top:6px}'
-+'.zrow button{flex:1;height:44px;font-size:15px;font-weight:bold;background:#26313b;color:#cfd9e3;border:1px solid #3a4652;border-radius:6px;user-select:none;-webkit-user-select:none;touch-action:manipulation}'
-+'.zrow button:active{background:#58c7fa;color:#06202e;border-color:#58c7fa}.zrow button.on{background:#3a4652;color:#fff}.zrow button.za{flex:0 0 auto;padding:0 14px}'
-+'.zrow input{flex:1;width:0;min-width:0;height:40px;background:#11171d;color:#edf2f7;border:1px solid #3a4652;border-radius:6px;padding:0 6px;font-size:16px;text-align:right}'
-+'.zrow input:focus{border-color:#58c7fa;outline:none}.zrow span{font-size:13px;color:#aab7c4;white-space:nowrap}'
-+'.ard{font-size:12.5px;color:#edf2f7;line-height:1.35;margin-top:6px;min-height:17px}'
-+'.zrow.atools button[data-a="harm"].on{background:#f39c12;color:#1b1200;border-color:#f39c12}'
-+'.zrow.atools button[data-a="side"].on{background:#ff6fae;color:#2a0016;border-color:#ff6fae}'
-+'.zrow.atools button[data-a="dual"].on{background:#2ed3b7;color:#002a23;border-color:#2ed3b7}'
-+'.zrow.atgt button.on{background:#58c7fa;color:#06202e;border-color:#58c7fa}';
++'.cur{display:flex;gap:8px;align-items:center;margin:8px 0 2px}'
++'.cur button,.zrow button{background:linear-gradient(180deg,#11224A,#0A1433);color:#BFE6FF;border:1px solid var(--ln);border-radius:4px;user-select:none;-webkit-user-select:none;touch-action:manipulation;font-family:inherit}'
++'.cur button{width:60px;height:44px;font-size:18px;-webkit-touch-callout:none}'
++'.cur button:active{background:linear-gradient(90deg,var(--cy),var(--bl));color:#00122E}.cur .rd{flex:1;text-align:center;font-size:13px;color:#BFE6FF;background:var(--scr);border:1px solid rgba(0,180,255,.3);border-radius:3px;padding:8px 3px}small{color:var(--mu)}'
++'.zrow{display:flex;gap:6px;align-items:center;margin-top:7px}'
++'.zrow button{flex:1;height:40px;font-size:14px;font-weight:bold;white-space:nowrap;padding:0 4px}'
++'.zrow button.on{background:linear-gradient(90deg,var(--cy),var(--bl));color:#00122E;border-color:var(--cy)}.zrow button.za{flex:0 0 auto;padding:0 14px;background:linear-gradient(180deg,#FF4F9C,#B0134F);color:#fff;border-color:#FF8CBD}'
++'.zrow input{flex:1;width:0;min-width:0;height:40px;background:var(--scr);color:var(--cy);border:1px solid rgba(0,180,255,.4);border-radius:3px;padding:0 6px;font-size:16px;font-weight:600;text-align:right}'
++'.zrow input:focus{border-color:var(--cy);outline:none}.zrow span{font-size:13px;color:var(--mu);white-space:nowrap}'
++'.ard{font-size:12.5px;color:#DDEEFF;line-height:1.4;margin-top:7px;min-height:17px}'
++'.zrow.atools button[data-a="harm"].on{background:#FFB020;color:#241600;border-color:#FFB020}'
++'.zrow.atools button[data-a="side"].on{background:#B8FF3C;color:#1A2600;border-color:#B8FF3C}'
++'.zrow.atools button[data-a="dual"].on{background:#F2F6FF;color:#0A1433;border-color:#F2F6FF}'
++'.zrow.atools button[data-a="clr"]{color:#FF8CBD;border-color:rgba(255,46,136,.5)}'
++'.zrow.atgt button.on{background:linear-gradient(90deg,var(--cy),var(--bl));color:#00122E;border-color:var(--cy)}';
 // 저장 파일 안에서 도는 코드(함수 원문을 그대로 파일에 넣는다). 이 함수 안에는 바깥 변수를 쓰지 않는다.
 function savedMain(D){
  const c=document.getElementById('spec'),rd=document.getElementById('curRead'),ttl=document.getElementById('stitle');
@@ -722,20 +783,22 @@ function savedMain(D){
   const vN=Math.max(1,vB-vA),vSp=(vB-vA)*df,ks=Math.max(kc,vA);
   let ax=0;for(let k=ks;k<=vB;k++)if(a[k]>ax)ax=a[k];ax=Math.max(ax,isG?0.001:0.01)*1.1;
   const man=!Y.auto&&Y.man&&Y.man[m]>0,max=man?Y.man[m]:ax;
-  ctx.clearRect(0,0,w,h);ctx.strokeStyle='#35414d';ctx.lineWidth=1;
-  for(let i=0;i<=5;i++){const x=L+pw*i/5;ctx.beginPath();ctx.moveTo(x,T);ctx.lineTo(x,T+ph);ctx.stroke();ctx.fillStyle='#aab7c4';ctx.font='10px Arial';
+  ctx.clearRect(0,0,w,h);ctx.strokeStyle='rgba(0,170,255,.16)';ctx.lineWidth=1;
+  for(let i=0;i<=5;i++){const x=L+pw*i/5;ctx.beginPath();ctx.moveTo(x,T);ctx.lineTo(x,T+ph);ctx.stroke();ctx.fillStyle='#7FA3D6';ctx.font='10px "Chakra Petch",Arial';
    const t=zm?zf((vA+vN*i/5)*df,vSp):String(i*D.maxHz/5|0),tw=ctx.measureText(t).width;ctx.fillText(t,Math.max(2,Math.min(x-tw/2,w-tw-1)),h-7);}
-  for(let i=0;i<=4;i++){const y=T+ph*i/4;ctx.beginPath();ctx.moveTo(L,y);ctx.lineTo(w-Rm,y);ctx.stroke();ctx.fillStyle='#aab7c4';ctx.fillText((max*(1-i/4)).toFixed(isG?(max<0.1?4:max<1?3:2):(max<1?2:1)),1,y+3);}
-  ctx.save();ctx.beginPath();ctx.rect(L,T-1,pw,ph+3);ctx.clip();ctx.strokeStyle='#ffc857';ctx.lineWidth=1.4;ctx.beginPath();
+  for(let i=0;i<=4;i++){const y=T+ph*i/4;ctx.beginPath();ctx.moveTo(L,y);ctx.lineTo(w-Rm,y);ctx.stroke();ctx.fillStyle='#7FA3D6';ctx.fillText((max*(1-i/4)).toFixed(isG?(max<0.1?4:max<1?3:2):(max<1?2:1)),1,y+3);}
+  ctx.save();ctx.beginPath();ctx.rect(L,T-1,pw,ph+3);ctx.clip();ctx.beginPath();
   let over=false;
   for(let k=ks;k<=vB;k++){if(a[k]>max)over=true;const x=L+pw*(k-vA)/vN,y=T+ph-(a[k]/max)*ph;if(k===ks)ctx.moveTo(x,y);else ctx.lineTo(x,y);}
-  ctx.stroke();ctx.restore();
-  if(man&&over){ctx.save();ctx.fillStyle='#ff5a5a';ctx.font='bold 10px Arial';ctx.textAlign='right';ctx.fillText('▲ 초과',w-Rm-3,T+11);ctx.restore();}
+  ctx.save();ctx.strokeStyle='#00F0FF';ctx.lineWidth=1.4;ctx.lineJoin='round';ctx.shadowColor='#00F0FF';ctx.shadowBlur=6;ctx.stroke();ctx.restore();
+  {const x0=L+pw*(ks-vA)/vN,x1=L+pw*(vB-vA)/vN;ctx.lineTo(x1,T+ph);ctx.lineTo(x0,T+ph);ctx.closePath();const gr=ctx.createLinearGradient(0,T,0,T+ph);gr.addColorStop(0,'rgba(0,200,255,.20)');gr.addColorStop(1,'rgba(0,200,255,0)');ctx.fillStyle=gr;ctx.fill();}
+  ctx.restore();
+  if(man&&over){ctx.save();ctx.fillStyle='#FF2E88';ctx.font='bold 10px Arial';ctx.textAlign='right';ctx.fillText('▲ 초과',w-Rm-3,T+11);ctx.restore();}
   geom={L:L,pw:pw,vA:vA,vB:vB};
   if(cur!==null)cur=Math.max(vA,Math.min(cur,vB));
   if(am&&cur!==null)AK.draw(ctx,AK.lines(am,cur*df,sec===null?null:sec*df),f=>L+pw*(f/df-vA)/vN,vA*df,vB*df,T,ph);
   ard.textContent=AK.text(am,cur,sec,a,df,kc,isG?4:3,isG?'g':'mm/s',tgt);
-  if(cur!==null){const cx=L+pw*(cur-vA)/vN;ctx.save();ctx.strokeStyle='#dc143c';ctx.globalAlpha=0.9;ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(cx,T);ctx.lineTo(cx,T+ph);ctx.stroke();ctx.restore();}
+  if(cur!==null){const cx=L+pw*(cur-vA)/vN;ctx.save();ctx.strokeStyle='#FF2E88';ctx.shadowColor='#FF2E88';ctx.shadowBlur=6;ctx.globalAlpha=0.9;ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(cx,T);ctx.lineTo(cx,T+ph);ctx.stroke();ctx.restore();}
   if(cur===null)rd.textContent='스펙트럼을 터치하세요';
   else rd.textContent=cur<kc?(cur*df).toFixed(2)+' Hz | -- ('+low+' Hz 이하 제외)':(cur*df).toFixed(2)+' Hz | '+LB[m]+' '+a[cur].toFixed(isG?4:3)+' '+(isG?'g':'mm/s');
  }
@@ -914,27 +977,27 @@ function cmpPanel(p,M,a,q,max){
  const c=document.getElementById('cSpec'+p),{ctx,w,h}=sizeCanvas(c);
  const L=39,R=7,T=8,B=24,pw=w-L-R,ph=h-T-B,sp=q.hi-q.lo,xf=f=>L+pw*(f-q.lo)/sp;
  document.getElementById('cp'+p).classList.toggle('act',C.act===p);
- ctx.clearRect(0,0,w,h);ctx.strokeStyle='#35414d';ctx.lineWidth=1;ctx.font='10px Arial';
- for(let i=0;i<=5;i++){const x=L+pw*i/5;ctx.beginPath();ctx.moveTo(x,T);ctx.lineTo(x,T+ph);ctx.stroke();ctx.fillStyle='#aab7c4';
+ ctx.clearRect(0,0,w,h);ctx.strokeStyle=TH.grid;ctx.lineWidth=1;ctx.font='10px '+TH.font;
+ for(let i=0;i<=5;i++){const x=L+pw*i/5;ctx.beginPath();ctx.moveTo(x,T);ctx.lineTo(x,T+ph);ctx.stroke();ctx.fillStyle=TH.axis;
   const t=C.zoom?zFmt(q.lo+sp*i/5,sp):String((q.lo+sp*i/5)|0),tw=ctx.measureText(t).width;ctx.fillText(t,Math.max(2,Math.min(x-tw/2,w-tw-1)),h-7);}
- for(let i=0;i<=4;i++){const y=T+ph*i/4;ctx.beginPath();ctx.moveTo(L,y);ctx.lineTo(w-R,y);ctx.stroke();ctx.fillStyle='#aab7c4';ctx.fillText(String(+(max*(1-i/4)).toPrecision(3)),1,y+3);}
- const msg=t=>{ctx.save();ctx.fillStyle='#7d8996';ctx.font='12px Arial';ctx.textAlign='center';ctx.fillText(t,L+pw/2,T+ph/2);ctx.restore();};
+ for(let i=0;i<=4;i++){const y=T+ph*i/4;ctx.beginPath();ctx.moveTo(L,y);ctx.lineTo(w-R,y);ctx.stroke();ctx.fillStyle=TH.axis;ctx.fillText(String(+(max*(1-i/4)).toPrecision(3)),1,y+3);}
+ const msg=t=>{ctx.save();ctx.fillStyle=TH.msg;ctx.font='12px '+TH.font;ctx.textAlign='center';ctx.fillText(t,L+pw/2,T+ph/2);ctx.restore();};
  if(!M){C.geom[p]=null;msg(p==='A'?'저장 파일을 불러오세요':'실시간 스펙트럼 대기');return;}
  const [k0,k1]=visK(M,q);
  C.geom[p]={L,pw,q,df:M.df,k0,k1};
  if(k1<k0){msg(`이 범위에 데이터 없음 (Fmax ${Math.round(M.maxHz)} Hz)`);return;}
  ctx.save();ctx.beginPath();ctx.rect(L,T-1,pw,ph+3);ctx.clip();
- ctx.strokeStyle=p==='A'?'#b39ddb':'#ffc857';ctx.lineWidth=1.4;ctx.beginPath();
+ ctx.beginPath();
  const ks=Math.max(M.kc,k0-1),ke=Math.min(M.mi,k1+1);let over=false;
  for(let k=ks;k<=ke;k++){if(k>=k0&&k<=k1&&a[k]>max)over=true;const x=xf(k*M.df),y=T+ph-(a[k]/max)*ph;if(k===ks)ctx.moveTo(x,y);else ctx.lineTo(x,y);}
- ctx.stroke();ctx.restore();
- if(!C.yAuto&&over){ctx.save();ctx.fillStyle='#ff5a5a';ctx.font='bold 10px Arial';ctx.textAlign='right';ctx.fillText('▲ 초과',w-R-3,T+11);ctx.restore();}
+ if(p==='A')neon(ctx,TH.saved,TH.savedRGB,xf(ks*M.df),xf(ke*M.df),T,T+ph);else neon(ctx,TH.spec,TH.specRGB,xf(ks*M.df),xf(ke*M.df),T,T+ph);ctx.restore();
+ if(!C.yAuto&&over){ctx.save();ctx.fillStyle=TH.over;ctx.font='bold 10px Arial';ctx.textAlign='right';ctx.fillText('▲ 초과',w-R-3,T+11);ctx.restore();}
  if(C.cur[p]!==null)C.cur[p]=Math.max(k0,Math.min(k1,C.cur[p]));
  const base=cmpBase();
  if(C.am&&base!==null)AK.draw(ctx,AK.lines(C.am,base,C.secHz),xf,q.lo,q.hi,T,ph); // (v34) 위아래 같은 주파수
  if(C.cur[p]!==null){
   const cx=xf(C.cur[p]*M.df);
-  ctx.save();ctx.strokeStyle='#dc143c';ctx.globalAlpha=0.9;ctx.lineWidth=C.act===p?1.8:1.2;ctx.beginPath();ctx.moveTo(cx,T);ctx.lineTo(cx,T+ph);ctx.stroke();ctx.restore();
+  ctx.save();ctx.strokeStyle=TH.cur;ctx.shadowColor=TH.cur;ctx.shadowBlur=6;ctx.globalAlpha=0.9;ctx.lineWidth=C.act===p?1.8:1.2;ctx.beginPath();ctx.moveTo(cx,T);ctx.lineTo(cx,T+ph);ctx.stroke();ctx.restore();
  }
 }
 function cmpRdText(p,M,a){
