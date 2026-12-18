@@ -22,10 +22,10 @@ small{color:#9eabb8}
 .ard{flex:1;min-width:0;font-size:12px;color:#edf2f7;line-height:1.35}
 .atog{height:30px;padding:0 10px;background:#26313b;color:#cfd9e3;border:1px solid #3a4652;border-radius:6px;font-size:12px;white-space:nowrap;touch-action:manipulation}
 .atog.on{border-color:#f39c12;color:#ffd08a}
-.atools button[data-a="harm"].on{background:#f39c12;color:#1b1200;border-color:#f39c12}
-.atools button[data-a="side"].on{background:#ff6fae;color:#2a0016;border-color:#ff6fae}
-.atools button[data-a="dual"].on{background:#2ed3b7;color:#002a23;border-color:#2ed3b7}
-.atgt button.on{background:#58c7fa;color:#06202e;border-color:#58c7fa}
+.zrow.atools button[data-a="harm"].on{background:#f39c12;color:#1b1200;border-color:#f39c12}
+.zrow.atools button[data-a="side"].on{background:#ff6fae;color:#2a0016;border-color:#ff6fae}
+.zrow.atools button[data-a="dual"].on{background:#2ed3b7;color:#002a23;border-color:#2ed3b7}
+.zrow.atgt button.on{background:#58c7fa;color:#06202e;border-color:#58c7fa}
 /* (v27) 비교 탭 */
 #tabCmp{display:none}
 .cp.act{border-color:#58c7fa;box-shadow:inset 0 0 0 1px #58c7fa}
@@ -111,7 +111,7 @@ small{color:#9eabb8}
 <div class="arow"><div class="ard" id="aRead"></div><button id="aTog" type="button" class="atog">분석 도구 ▸</button></div>
 <div id="aBox" style="display:none">
 <div class="zrow atools"><button type="button" data-a="harm">Harmonic</button><button type="button" data-a="side">Sideband</button><button type="button" data-a="dual">Dual Peak</button><button type="button" data-a="clr">초기화</button></div>
-<div class="zrow atgt" id="aTgt" style="display:none"><span>◀▶·터치 대상</span><button type="button" data-t="1">기준 1</button><button type="button" data-t="2">기준 2</button></div>
+<div class="zrow atgt" id="aTgt" style="display:none"><span>대상</span><button type="button" data-t="1">기준 1</button><button type="button" data-t="2">기준 2</button><button type="button" data-t="3">같이</button></div>
 </div>
 </div>
 <div class="panel"><canvas class="trend" id="cz"></canvas></div>
@@ -256,6 +256,12 @@ function anaKit(){
 const AK=anaKit();
 let anaM=null,secIdx=null,anaTgt=1,anaOpen=false,anaAuto=false; // anaM: null/harm/side/dual, secIdx: 두 번째 선(빈), anaTgt: 터치·◀▶ 대상 1/2
 const anaSecOn=()=>AK.two(anaM)&&anaTgt===2&&curIdx!==null;
+const anaBothOn=()=>AK.two(anaM)&&anaTgt===3&&curIdx!==null&&secIdx!==null; // (v30) [같이] = 두 선을 간격 유지한 채 함께 이동
+function anaShiftTo(k){ // 중심을 k로, 두 번째 선은 같은 간격으로. 두 선 모두 보이는 범위 안으로 제한
+ const d=secIdx-curIdx,lo=Math.max(specGeom.vA,specGeom.vA-d),hi=Math.min(specGeom.vB,specGeom.vB-d);
+ if(lo>hi)return false;const nk=Math.max(lo,Math.min(hi,k));if(nk===curIdx)return false;
+ curIdx=nk;secIdx=nk+d;redrawSpec();return true;
+}
 function anaUI(){
  document.querySelectorAll('#aBox [data-a]').forEach(b=>b.classList.toggle('on',b.getAttribute('data-a')===anaM));
  document.getElementById('aTgt').style.display=AK.two(anaM)?'flex':'none';
@@ -579,12 +585,14 @@ function setCursorFromX(x,ctrl){
  const g=specGeom;
  const k=Math.max(g.vA,Math.min(g.vB,g.vA+Math.round((x-g.L)/g.pw*(g.vB-g.vA)))); // (v24) 보이는 범위 기준
  if(ctrl&&AK.two(anaM)&&curIdx!==null&&anaTgt!==2){anaTgt=2;anaUI();} // (v29) Ctrl(⌘)+클릭 = 두 번째 선(파이썬 V6과 같음)
+ if(anaBothOn()){anaShiftTo(k);return;}
  if(anaSecOn())secIdx=k; // (v28) 기준 2 = 두 번째 선
  else{curIdx=k;if(AK.two(anaM)&&secIdx===null)anaAuto=true;} // 중심을 처음 고르면 손을 뗄 때 기준 2로 넘어간다
  redrawSpec();
 }
 function moveCursor(n){
  if(curIdx===null||!specGeom||!lastSpec)return false;
+ if(anaBothOn())return anaShiftTo(curIdx+n);
  if(anaSecOn()){ // (v28) 두 번째 선 이동(없으면 커서 위치에서 시작)
   const s=secIdx===null?curIdx:secIdx,nk=Math.max(specGeom.vA,Math.min(specGeom.vB,s+n));
   if(nk===secIdx)return false;
@@ -632,8 +640,12 @@ function holdStart(dir,e,mv){ // (v27) mv: 이동 함수(기본 = 진동 탭 커
 document.addEventListener('keydown',e=>{
  if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;
  const t=e.target;if(t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.isContentEditable))return;
- if(e.ctrlKey||e.metaKey||e.altKey)return;
  const n=(e.key==='ArrowLeft'?-1:1)*(e.shiftKey?10:1);
+ if(e.altKey)return;
+ if(e.ctrlKey||e.metaKey){ // (v30) Ctrl(⌘)+←/→ = Sideband·Dual Peak 두 선을 간격 유지한 채 함께 이동
+  if(cmpOn||document.getElementById('tabVib').style.display==='none'||!AK.two(anaM)||curIdx===null||secIdx===null||!specGeom)return;
+  anaShiftTo(curIdx+n);e.preventDefault();return;
+ }
  if(cmpOn)cmpMove(n);
  else if(document.getElementById('tabVib').style.display!=='none')moveCursor(n);
  else return;
@@ -665,10 +677,10 @@ const SAVE_CSS='*{box-sizing:border-box}body{font-family:Arial,sans-serif;margin
 +'.zrow input{flex:1;width:0;min-width:0;height:40px;background:#11171d;color:#edf2f7;border:1px solid #3a4652;border-radius:6px;padding:0 6px;font-size:16px;text-align:right}'
 +'.zrow input:focus{border-color:#58c7fa;outline:none}.zrow span{font-size:13px;color:#aab7c4;white-space:nowrap}'
 +'.ard{font-size:12.5px;color:#edf2f7;line-height:1.35;margin-top:6px;min-height:17px}'
-+'.atools button[data-a="harm"].on{background:#f39c12;color:#1b1200;border-color:#f39c12}'
-+'.atools button[data-a="side"].on{background:#ff6fae;color:#2a0016;border-color:#ff6fae}'
-+'.atools button[data-a="dual"].on{background:#2ed3b7;color:#002a23;border-color:#2ed3b7}'
-+'.atgt button.on{background:#58c7fa;color:#06202e;border-color:#58c7fa}';
++'.zrow.atools button[data-a="harm"].on{background:#f39c12;color:#1b1200;border-color:#f39c12}'
++'.zrow.atools button[data-a="side"].on{background:#ff6fae;color:#2a0016;border-color:#ff6fae}'
++'.zrow.atools button[data-a="dual"].on{background:#2ed3b7;color:#002a23;border-color:#2ed3b7}'
++'.zrow.atgt button.on{background:#58c7fa;color:#06202e;border-color:#58c7fa}';
 // 저장 파일 안에서 도는 코드(함수 원문을 그대로 파일에 넣는다). 이 함수 안에는 바깥 변수를 쓰지 않는다.
 function savedMain(D){
  const c=document.getElementById('spec'),rd=document.getElementById('curRead'),ttl=document.getElementById('stitle');
@@ -677,7 +689,7 @@ function savedMain(D){
  let m=D.mode||'pk',a=null,gG=null,cur=D.cur,geom=null,hold=null,zm=D.zoom;
  // (v28) 분석 도구(AK = anaKit, 같은 파일 안에 정의). 저장 순간의 도구·두 번째 선으로 시작
  let am=(D.ana&&D.ana.m)||null,sec=(D.ana&&D.ana.sec!=null)?D.ana.sec:null,tgt=1,auto=false;
- const secOn=()=>AK.two(am)&&tgt===2&&cur!==null,ard=document.getElementById('aRead');
+ const secOn=()=>AK.two(am)&&tgt===2&&cur!==null,bothOn=()=>AK.two(am)&&tgt===3&&cur!==null&&sec!==null,ard=document.getElementById('aRead');
  function aui(){
   document.querySelectorAll('[data-a]').forEach(b=>b.classList.toggle('on',b.getAttribute('data-a')===am));
   document.getElementById('aTgt').style.display=AK.two(am)?'flex':'none';
@@ -721,11 +733,14 @@ function savedMain(D){
  function setX(x,ctrl){
   if(!geom)return;const k=Math.max(geom.vA,Math.min(geom.vB,geom.vA+Math.round((x-geom.L)/geom.pw*(geom.vB-geom.vA))));
   if(ctrl&&AK.two(am)&&cur!==null&&tgt!==2){tgt=2;aui();} // Ctrl(⌘)+클릭 = 두 번째 선
+  if(bothOn()){shiftTo(k);return;}
   if(secOn())sec=k;else{cur=k;if(AK.two(am)&&sec===null)auto=true;}
   draw();
  }
+ function shiftTo(k){const d=sec-cur,lo=Math.max(geom.vA,geom.vA-d),hi=Math.min(geom.vB,geom.vB-d);if(lo>hi)return false;const nk=Math.max(lo,Math.min(hi,k));if(nk===cur)return false;cur=nk;sec=nk+d;draw();return true;}
  function move(n){
   if(cur===null||!geom)return false;
+  if(bothOn())return shiftTo(cur+n);
   if(secOn()){const s=sec===null?cur:sec,k=Math.max(geom.vA,Math.min(geom.vB,s+n));if(k===sec)return false;sec=k;draw();return true;}
   const k=Math.max(geom.vA,Math.min(geom.vB,cur+n));if(k===cur)return false;cur=k;draw();return true;
  }
@@ -750,8 +765,10 @@ function savedMain(D){
  c.addEventListener('pointermove',e=>{if(drag)setX(xOf(e),ctl);});
  document.addEventListener('keydown',e=>{ // ←/→ = 선택된 선 1빈, Shift = 10빈
   if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;
-  const t=e.target;if(t&&t.tagName==='INPUT')return;if(e.ctrlKey||e.metaKey||e.altKey)return;
-  move((e.key==='ArrowLeft'?-1:1)*(e.shiftKey?10:1));e.preventDefault();
+  const t=e.target;if(t&&t.tagName==='INPUT')return;if(e.altKey)return;
+  const n=(e.key==='ArrowLeft'?-1:1)*(e.shiftKey?10:1);
+  if(e.ctrlKey||e.metaKey){if(!AK.two(am)||cur===null||sec===null||!geom)return;shiftTo(cur+n);e.preventDefault();return;} // Ctrl+←/→ = 두 선 함께 이동
+  move(n);e.preventDefault();
  });
  const end=()=>{drag=false;if(auto){auto=false;if(AK.two(am)&&sec===null&&cur!==null){tgt=2;aui();draw();}}};c.addEventListener('pointerup',end);c.addEventListener('pointercancel',end);c.addEventListener('lostpointercapture',end);
  function hs(){if(hold!==null){clearTimeout(hold);hold=null;}}
@@ -792,9 +809,9 @@ function saveHtml(){
  +'<div class="zrow"><span>시작</span><input id="zLo" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off"><span>~ 끝</span><input id="zHi" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off"><span>Hz</span><button id="zApply" type="button" class="za">적용</button></div>'
  +'<div class="cur"><button id="bL" type="button">&#9664;</button><div class="rd" id="curRead"></div><button id="bR" type="button">&#9654;</button></div>'
  +'<div class="zrow atools"><button type="button" data-a="harm">Harmonic</button><button type="button" data-a="side">Sideband</button><button type="button" data-a="dual">Dual Peak</button><button type="button" data-a="clr">초기화</button></div>'
- +'<div class="zrow atgt" id="aTgt" style="display:none"><span>◀▶·터치 대상</span><button type="button" data-t="1">기준 1</button><button type="button" data-t="2">기준 2</button></div>'
+ +'<div class="zrow atgt" id="aTgt" style="display:none"><span>대상</span><button type="button" data-t="1">기준 1</button><button type="button" data-t="2">기준 2</button><button type="button" data-t="3">같이</button></div>'
  +'<div class="ard" id="aRead"></div>'
- +'<small>'+SPEC_LOW_CUT_HZ+'–'+SPEC_TOP_HZ+' Hz 표시 · 저장 순간의 값(이후 갱신 안 됨)<br>컴퓨터: ←/→ = 선 이동(Shift = 10칸) · Ctrl+클릭 = 두 번째 선</small></div>'
+ +'<small>'+SPEC_LOW_CUT_HZ+'–'+SPEC_TOP_HZ+' Hz 표시 · 저장 순간의 값(이후 갱신 안 됨)<br>컴퓨터: ←/→ = 선 이동(Shift = 10칸) · Ctrl+클릭 = 두 번째 선 · Ctrl+←/→ = Sideband·Dual 전체 이동</small></div>'
  +'<script type="application/json" id="vibData">'+JSON.stringify(D).replace(/</g,'\\u003c')+'<\/script>'
  +'<script>const AK=('+anaKit.toString()+')();\n('+savedMain.toString()+')(JSON.parse(document.getElementById("vibData").textContent));<\/script></body></html>';
  try{
