@@ -918,7 +918,7 @@ function cmpPanel(p,M,a,q,max){
  const ks=Math.max(M.kc,k0-1),ke=Math.min(M.mi,k1+1);let over=false;
  for(let k=ks;k<=ke;k++){if(k>=k0&&k<=k1&&a[k]>max)over=true;const x=xf(k*M.df),y=T+ph-(a[k]/max)*ph;if(k===ks)ctx.moveTo(x,y);else ctx.lineTo(x,y);}
  ctx.stroke();ctx.restore();
- if(over&&(!C.yAuto||C.sv)){ctx.save();ctx.fillStyle='#ff5a5a';ctx.font='bold 10px Arial';ctx.textAlign='right';ctx.fillText('▲ 초과',w-R-3,T+11);ctx.restore();}
+ if(!C.yAuto&&over){ctx.save();ctx.fillStyle='#ff5a5a';ctx.font='bold 10px Arial';ctx.textAlign='right';ctx.fillText('▲ 초과',w-R-3,T+11);ctx.restore();}
  if(C.cur[p]!==null){
   C.cur[p]=Math.max(k0,Math.min(k1,C.cur[p]));
   const cx=xf(C.cur[p]*M.df);
@@ -939,17 +939,13 @@ function cmpDraw(){
  const q=cmpRange(),P={A:cmpMeta('A'),B:cmpMeta('B')},S={};
  const mx={A:0,B:0},floor=mode==='g'?0.001:0.01;
  for(const p of ['A','B']){const M=P[p];if(!M)continue;S[p]=specConv(M.raw,M.fs,M.df);const [k0,k1]=visK(M,q);for(let k=Math.max(M.kc,k0);k<=k1;k++)if(S[p][k]>mx[p])mx[p]=S[p][k];}
- // (v32) 자동 Y: 저장 파일이 있으면 저장 스펙트럼 기준으로 고정(실시간 무관, 넘으면 ▲ 초과).
- //       파일이 없을 때만 실시간 기준(딱 떨어지는 값, 커지기만 함 - 모드·확대·Δf가 바뀌면 다시 맞춤)
- if(P.A)C.lastAuto=niceCeil(Math.max(mx.A,floor)*1.05);
- else{
-  const key=mode+'|'+q.lo+'|'+q.hi+'|'+DF;
-  if(key!==C.holdKey){C.holdKey=key;C.hold=0;}
-  C.hold=Math.max(C.hold,niceCeil(Math.max(mx.B,floor)*1.05));C.lastAuto=C.hold;
- }
- const max=C.yAuto?C.lastAuto:cmpManual();
+ // (v33) 자동 Y는 위아래 따로: 저장(A) = 불러온 파일 기준 고정(딱 떨어지는 값, 모드·확대가 바뀔 때만 다시 계산),
+ //       현재(B) = 진동 탭과 같이 매번 실시간 최댓값 x 1.1. [수동]은 위아래 같은 값
+ const autoA=niceCeil(Math.max(mx.A,floor)*1.05),autoB=Math.max(mx.B,floor)*1.1;
+ C.lastAuto=P.B?autoB:autoA; // Y max 칸 표시·[수동] 전환 시작값 = 실시간 쪽
+ const man=C.yAuto?null:cmpManual(),max=man!==null?man:C.lastAuto;
  cmpYUI(max);
- cmpPanel('A',P.A,S.A,q,max);cmpPanel('B',P.B,S.B,q,max);
+ cmpPanel('A',P.A,S.A,q,man!==null?man:autoA);cmpPanel('B',P.B,S.B,q,man!==null?man:autoB);
  document.getElementById('cRdA').textContent=cmpRdText('A',P.A,S.A);
  document.getElementById('cRdB').textContent=cmpRdText('B',P.B,S.B);
  let t;
