@@ -20,6 +20,7 @@ small{color:#9eabb8}
 /* (v28) 분석 도구(Harmonic / Sideband / Dual Peak) */
 .arow{display:flex;align-items:center;gap:8px;margin-top:6px}
 .ard{flex:1;min-width:0;font-size:12px;color:#edf2f7;line-height:1.35}
+.ard.can{text-align:center;margin-top:2px;color:#cfd9e3}.ard.can:empty{display:none}
 .atog{height:30px;padding:0 10px;background:#26313b;color:#cfd9e3;border:1px solid #3a4652;border-radius:6px;font-size:12px;white-space:nowrap;touch-action:manipulation}
 .atog.on{border-color:#f39c12;color:#ffd08a}
 .zrow.atools button[data-a="harm"].on{background:#f39c12;color:#1b1200;border-color:#f39c12}
@@ -127,6 +128,7 @@ small{color:#9eabb8}
  <div class="cvals" id="cValsA"></div>
  <canvas class="cspec" id="cSpecA"></canvas>
  <div class="crd" id="cRdA"></div>
+ <div class="ard can" id="cAnA"></div>
 </div>
 <div class="panel cp act" id="cpB">
  <div class="chd"><span class="ct">현재</span><span class="csub" id="cNameB">실시간</span></div>
@@ -134,6 +136,7 @@ small{color:#9eabb8}
  <div class="cvals" id="cValsB"></div>
  <canvas class="cspec" id="cSpecB"></canvas>
  <div class="crd" id="cRdB"></div>
+ <div class="ard can" id="cAnB"></div>
 </div>
 <div class="panel">
  <div class="cmodes"><button id="cmRms" type="button" onclick="setMode('rms')">Vel rms</button><button id="cmPk" type="button" onclick="setMode('pk')">Vel Peak</button><button id="cmG" type="button" onclick="setMode('g')">g Peak</button></div>
@@ -141,6 +144,11 @@ small{color:#9eabb8}
  <div class="zrow"><button id="czAll" type="button" class="on">전체</button><button id="czOut" type="button">확대 −</button><button id="czIn" type="button">확대 +</button></div>
  <div class="zrow"><span>시작</span><input id="czLo" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off"><span>~ 끝</span><input id="czHi" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off"><span>Hz</span><button id="czApply" type="button" class="za">적용</button></div>
  <div class="cur"><button id="cL" type="button">&#9664;</button><div class="rd" id="cRdD">스펙트럼을 터치하세요</div><button id="cR" type="button">&#9654;</button></div>
+ <div class="arow"><div class="ard" id="caHint"></div><button id="caTog" type="button" class="atog">분석 도구 ▸</button></div>
+ <div id="caBox" style="display:none">
+ <div class="zrow atools"><button type="button" data-a="harm">Harmonic</button><button type="button" data-a="side">Sideband</button><button type="button" data-a="dual">Dual Peak</button><button type="button" data-a="clr">초기화</button></div>
+ <div class="zrow atgt" id="caTgt" style="display:none"><span>대상</span><button type="button" data-t="1">기준 1</button><button type="button" data-t="2">기준 2</button><button type="button" data-t="3">같이</button></div>
+ </div>
  <small>스펙트럼(또는 제목)을 터치하면 그쪽이 ◀▶ 대상(파란 테두리) · 커서 연동 = 두 커서가 같은 주파수 · 커서 각각 = 대상만 이동</small>
 </div>
 </div><!-- /tabCmp -->
@@ -248,7 +256,7 @@ function anaKit(){
   if(m==='harm'){const r=[];for(let n=1;n<=3;n++)r.push(n+'x '+V(pk(a,n*bk,kc)));return 'Harmonic 기준 '+F(bk)+' · '+r.join(' · ')+' '+unit+' (±1빈 최대)';}
   if(sk===null)return (m==='side'?'Sideband 중심 ':'Peak 1 ')+F(bk)+' · '+(tgt===2?'두 번째 선을 터치(클릭)하세요':'[기준 2] 또는 Ctrl+클릭으로 두 번째 선 지정');
   const d=Math.abs(sk-bk)*df;
-  if(m==='side')return 'Sideband 중심 '+F(bk)+' · 간격 '+d.toFixed(2)+' Hz · 좌우 15개';
+  if(m==='side')return 'Sideband 중심 '+F(bk)+' '+V(pk(a,bk,kc))+' · 간격 '+d.toFixed(2)+' Hz · ±1 '+V(pk(a,2*bk-sk,kc))+' / '+V(pk(a,sk,kc))+' '+unit;
   return 'P1 '+F(bk)+' '+V(at(bk))+' · P2 '+F(sk)+' '+V(at(sk))+' '+unit+' · Δf '+d.toFixed(2)+' Hz';
  }
  return {COL,NAME,two,lines,draw,text};
@@ -643,7 +651,8 @@ document.addEventListener('keydown',e=>{
  const n=(e.key==='ArrowLeft'?-1:1)*(e.shiftKey?10:1);
  if(e.altKey)return;
  if(e.ctrlKey||e.metaKey){ // (v30) Ctrl(⌘)+←/→ = Sideband·Dual Peak 두 선을 간격 유지한 채 함께 이동
-  if(cmpOn||document.getElementById('tabVib').style.display==='none'||!AK.two(anaM)||curIdx===null||secIdx===null||!specGeom)return;
+  if(cmpOn){if(!AK.two(C.am)||C.secHz===null||C.cur[C.act]===null)return;cmpShiftTo(C.cur[C.act]+n);e.preventDefault();return;}
+  if(document.getElementById('tabVib').style.display==='none'||!AK.two(anaM)||curIdx===null||secIdx===null||!specGeom)return;
   anaShiftTo(curIdx+n);e.preventDefault();return;
  }
  if(cmpOn)cmpMove(n);
@@ -825,7 +834,8 @@ function saveHtml(){
 
 // ---- (v27) 비교 탭: 위 = 불러온 저장 파일, 아래 = 실시간. 모드·확대 범위·Y max는 한 세트로 위아래 공유 ----
 // 커서: ◀▶ 한 세트가 파란 테두리(대상) 쪽을 움직인다. 연동 = 다른 쪽 커서가 같은 주파수(가장 가까운 빈)를 따라감
-const C={sv:null,svId:0,hold:0,holdKey:'',zoom:null,yAuto:true,yMan:{rms:null,pk:null,g:null},lastAuto:1,link:true,act:'B',cur:{A:null,B:null},geom:{A:null,B:null}};
+const C={sv:null,svId:0,hold:0,holdKey:'',zoom:null,yAuto:true,yMan:{rms:null,pk:null,g:null},lastAuto:1,link:true,act:'B',cur:{A:null,B:null},geom:{A:null,B:null},
+ am:null,secHz:null,tgt:1,aOpen:false,aAuto:false}; // (v34) 비교 탭 분석 도구: 기준 = ◀▶ 대상 쪽 커서 주파수, 두 번째 선은 Hz로 보관(위아래 Δf가 달라도 같은 주파수)
 let cmpOn=false;
 function cmpMeta(p){ // 원본(속도 Peak) 스펙트럼과 축 정보
  if(p==='A'){const s=C.sv;return s?{raw:s.raw,fs:s.fs,df:s.df,mi:s.mi,kc:s.kc,maxHz:s.maxHz}:null;}
@@ -919,8 +929,10 @@ function cmpPanel(p,M,a,q,max){
  for(let k=ks;k<=ke;k++){if(k>=k0&&k<=k1&&a[k]>max)over=true;const x=xf(k*M.df),y=T+ph-(a[k]/max)*ph;if(k===ks)ctx.moveTo(x,y);else ctx.lineTo(x,y);}
  ctx.stroke();ctx.restore();
  if(!C.yAuto&&over){ctx.save();ctx.fillStyle='#ff5a5a';ctx.font='bold 10px Arial';ctx.textAlign='right';ctx.fillText('▲ 초과',w-R-3,T+11);ctx.restore();}
+ if(C.cur[p]!==null)C.cur[p]=Math.max(k0,Math.min(k1,C.cur[p]));
+ const base=cmpBase();
+ if(C.am&&base!==null)AK.draw(ctx,AK.lines(C.am,base,C.secHz),xf,q.lo,q.hi,T,ph); // (v34) 위아래 같은 주파수
  if(C.cur[p]!==null){
-  C.cur[p]=Math.max(k0,Math.min(k1,C.cur[p]));
   const cx=xf(C.cur[p]*M.df);
   ctx.save();ctx.strokeStyle='#dc143c';ctx.globalAlpha=0.9;ctx.lineWidth=C.act===p?1.8:1.2;ctx.beginPath();ctx.moveTo(cx,T);ctx.lineTo(cx,T+ph);ctx.stroke();ctx.restore();
  }
@@ -955,9 +967,46 @@ function cmpDraw(){
   t=`현재 − 저장 ${d>=0?'+':''}${d.toFixed(dec)} ${munit()}`+(va>0?` (×${(vb/va).toFixed(2)})`:'');
  }else t=(C.link?'커서 연동':'커서 각각')+' · ◀▶ 대상: '+(C.act==='A'?'저장':'현재');
  document.getElementById('cRdD').textContent=t;
+ // (v34) 분석 판독: 패널마다 자기 Δf로 가장 가까운 빈. 안내 문구는 대상 쪽에만
+ const base=cmpBase(),dec=mode==='g'?4:3;
+ for(const p of ['A','B']){
+  const el=document.getElementById('cAn'+p),M=P[p];
+  if(!C.am||!M){el.textContent='';continue;}
+  if(base===null){el.textContent=p===C.act?AK.text(C.am,null,null,S[p],M.df,M.kc,dec,munit(),C.tgt):'';continue;}
+  const bk=Math.round(base/M.df),sk=C.secHz===null?null:Math.round(C.secHz/M.df);
+  if(C.secHz===null&&AK.two(C.am)&&p!==C.act){el.textContent='';continue;}
+  el.textContent=(p==='A'?'저장 · ':'현재 · ')+AK.text(C.am,bk,sk,S[p],M.df,M.kc,dec,munit(),C.tgt);
+ }
+}
+function cmpBase(){ // 분석 기준 주파수(Hz): ◀▶ 대상 쪽 커서, 없으면 다른 쪽 커서
+ for(const p of [C.act,C.act==='A'?'B':'A']){const M=cmpMeta(p);if(M&&C.cur[p]!==null)return C.cur[p]*M.df;}
+ return null;
+}
+function caUI(){
+ document.querySelectorAll('#caBox [data-a]').forEach(b=>b.classList.toggle('on',b.getAttribute('data-a')===C.am));
+ document.getElementById('caTgt').style.display=AK.two(C.am)?'flex':'none';
+ document.querySelectorAll('#caTgt [data-t]').forEach(b=>b.classList.toggle('on',+b.getAttribute('data-t')===C.tgt));
+ document.getElementById('caBox').style.display=C.aOpen?'block':'none';
+ const t=document.getElementById('caTog');
+ t.textContent=(C.am&&!C.aOpen?AK.NAME[C.am]:'분석 도구')+(C.aOpen?' ▾':' ▸');t.classList.toggle('on',!!C.am);
+}
+function cmpShiftTo(k){ // 두 선 함께: 대상 쪽 커서를 빈 k로, 두 번째 선은 같은 Hz 간격. 두 선 모두 보이는 범위 안
+ const p=C.act,g=C.geom[p];if(!g||g.k1<g.k0||C.cur[p]===null||C.secHz===null)return false;
+ const d=C.secHz-C.cur[p]*g.df;
+ let lo=g.k0,hi=g.k1;lo=Math.max(lo,Math.ceil((g.q.lo-d)/g.df-1e-9));hi=Math.min(hi,Math.floor((g.q.hi-d)/g.df+1e-9));
+ if(lo>hi)return false;const nk=Math.max(lo,Math.min(hi,k));if(nk===C.cur[p])return false;
+ C.cur[p]=nk;C.secHz=nk*g.df+d;if(C.link)cmpSync(p);cmpDraw();return true;
 }
 function cmpMove(n){
  const p=C.act,g=C.geom[p];
+ if(AK.two(C.am)&&cmpBase()!==null&&g&&g.k1>=g.k0){
+  if(C.tgt===3&&C.secHz!==null&&C.cur[p]!==null)return cmpShiftTo(C.cur[p]+n);
+  if(C.tgt===2){ // 두 번째 선(없으면 기준에서 시작), 대상 쪽 빈 단위
+   const k0=Math.round((C.secHz===null?cmpBase():C.secHz)/g.df),k=Math.max(g.k0,Math.min(g.k1,k0+n));
+   if(C.secHz!==null&&k===k0)return false;
+   C.secHz=k*g.df;cmpDraw();return true;
+  }
+ }
  if(C.cur[p]===null||!g||g.k1<g.k0)return false;
  const k=Math.max(g.k0,Math.min(g.k1,C.cur[p]+n));
  if(k===C.cur[p])return false;
@@ -1002,19 +1051,23 @@ function cmpInit(){
    `<div class="cv" data-m="rms"><div class="cl">Vel rms</div><div class="cn" id="c${p}r">--</div></div>`
   +`<div class="cv" data-m="pk"><div class="cl">Vel Peak</div><div class="cn" id="c${p}p">--</div></div>`
   +`<div class="cv" data-m="g"><div class="cl">g Peak</div><div class="cn"><span id="c${p}g">--</span><span class="ms" id="c${p}gm">-- m/s²</span></div></div>`;
-  const c=document.getElementById('cSpec'+p);let drag=false;
+  const c=document.getElementById('cSpec'+p);let drag=false,ctl=false;
   const set=e=>{
    C.act=p;const g=C.geom[p];
    if(g&&g.k1>=g.k0){
     const f=g.q.lo+(e.clientX-c.getBoundingClientRect().left-g.L)/g.pw*(g.q.hi-g.q.lo);
-    C.cur[p]=Math.max(g.k0,Math.min(g.k1,Math.round(f/g.df)));
-    if(C.link)cmpSync(p);
+    const k=Math.max(g.k0,Math.min(g.k1,Math.round(f/g.df))),two=AK.two(C.am),hasBase=cmpBase()!==null;
+    if(ctl&&two&&hasBase&&C.tgt!==2){C.tgt=2;caUI();} // Ctrl(⌘)+클릭 = 두 번째 선
+    if(two&&hasBase&&C.tgt===2)C.secHz=k*g.df;
+    else if(two&&C.tgt===3&&C.secHz!==null&&C.cur[p]!==null){cmpShiftTo(k);return;}
+    else{C.cur[p]=k;if(C.link)cmpSync(p);if(two&&C.secHz===null)C.aAuto=true;}
    }
    cmpDraw();
   };
-  c.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button!==0)return;drag=true;try{c.setPointerCapture(e.pointerId);}catch(_){}set(e);});
+  c.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button!==0)return;drag=true;ctl=e.ctrlKey||e.metaKey;try{c.setPointerCapture(e.pointerId);}catch(_){}set(e);});
+  c.addEventListener('contextmenu',e=>e.preventDefault());
   c.addEventListener('pointermove',e=>{if(drag)set(e);});
-  const end=()=>{drag=false;};
+  const end=()=>{drag=false;if(C.aAuto){C.aAuto=false;if(AK.two(C.am)&&C.secHz===null&&cmpBase()!==null){C.tgt=2;caUI();cmpDraw();}}};
   c.addEventListener('pointerup',end);c.addEventListener('pointercancel',end);c.addEventListener('lostpointercapture',end);
   document.querySelector('#cp'+p+' .chd').addEventListener('click',e=>{if(e.target.closest('button'))return;C.act=p;cmpDraw();});
  });
@@ -1069,7 +1122,12 @@ function cmpInit(){
   ['pointerup','pointercancel','lostpointercapture'].forEach(t=>b.addEventListener(t,holdStop));
   b.addEventListener('contextmenu',e=>e.preventDefault());
  });
- cmpModeUI();cmpZoomUI();cmpNums();
+ document.getElementById('caTog').addEventListener('click',()=>{C.aOpen=!C.aOpen;caUI();});
+ document.querySelectorAll('#caBox [data-a]').forEach(b=>b.addEventListener('click',()=>{
+  const v=b.getAttribute('data-a');C.am=v==='clr'?null:v;C.secHz=null;C.tgt=1;caUI();cmpDraw();
+ }));
+ document.querySelectorAll('#caTgt [data-t]').forEach(b=>b.addEventListener('click',()=>{C.tgt=+b.getAttribute('data-t');caUI();cmpDraw();}));
+ caUI();cmpModeUI();cmpZoomUI();cmpNums();
 }
 // ---- (v22) 접속: 보드 와이파이(http://192.168.4.1)로 열리면 WebSocket, 그 밖(GitHub https)은 블루투스 ----
 const USE_BLE=location.protocol!=='http:';
