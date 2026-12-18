@@ -149,7 +149,7 @@ canvas{width:100%;display:block;background:linear-gradient(180deg,#050B1E,#03071
 <div class="value"><div class="modebar"><button id="bRms" onclick="setMode('rms')">Vel rms</button></div><div class="nrow"><span class="num" id="zv">--</span></div></div>
 <div class="value"><div class="modebar"><button id="bPk" class="on" onclick="setMode('pk')">Vel Peak</button></div><div class="nrow"><span class="num" id="zv2">--</span></div></div>
 <div class="value"><div class="modebar"><button id="bG" onclick="setMode('g')">g Peak<span class="ms" id="zv3ms">-- m/s²</span></button></div><div class="nrow"><span class="num" id="zv3">--</span></div></div>
-</div><button id="bSave" type="button" class="vsave" onclick="saveHtml()">화면저장</button></div>
+</div><button id="bSave" type="button" class="vsave" onclick="saveHtml()">화면<br>저장</button></div>
 <div class="panel"><div class="sh"><h3 id="specTitle">Z축 스펙트럼 Vel Peak</h3><div class="ymax"><span>Y max</span><input id="yMaxIn" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" placeholder="자동"><button id="bAuto" type="button" class="">자동</button></div></div><canvas class="spectrum" id="spec"></canvas>
 <div class="zoom"><div class="zrow"><button id="zAll" type="button" class="on">전체</button><button id="zOut" type="button">확대 −</button><button id="zIn" type="button">확대 +</button></div>
 <div class="zrow"><span>시작</span><input id="zLo" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off"><span>~ 끝</span><input id="zHi" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off"><span>Hz</span><button id="zApply" type="button" class="za">적용</button></div></div>
@@ -855,7 +855,7 @@ function savedMain(D){
  window.addEventListener('resize',draw);draw();
 }
 let saveBusy=false;
-function saveMsg(t){const b=document.getElementById('bSave');b.textContent=t;setTimeout(()=>{b.textContent='화면저장';},1800);} // 네 글자 버튼이라 결과도 짧게
+function saveMsg(t){const b=document.getElementById('bSave');b.textContent=t;setTimeout(()=>{b.innerHTML='화면<br>저장';},1800);} // 네 글자 버튼이라 결과도 짧게
 function saveHtml(){
  if(!last||!lastSpec){saveMsg('대기 중');return;}
  const d=new Date(),p2=n=>String(n).padStart(2,'0');
