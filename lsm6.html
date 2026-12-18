@@ -825,7 +825,7 @@ function saveHtml(){
 
 // ---- (v27) 비교 탭: 위 = 불러온 저장 파일, 아래 = 실시간. 모드·확대 범위·Y max는 한 세트로 위아래 공유 ----
 // 커서: ◀▶ 한 세트가 파란 테두리(대상) 쪽을 움직인다. 연동 = 다른 쪽 커서가 같은 주파수(가장 가까운 빈)를 따라감
-const C={sv:null,zoom:null,yAuto:true,yMan:{rms:null,pk:null,g:null},lastAuto:1,link:true,act:'B',cur:{A:null,B:null},geom:{A:null,B:null}};
+const C={sv:null,svId:0,hold:0,holdKey:'',zoom:null,yAuto:true,yMan:{rms:null,pk:null,g:null},lastAuto:1,link:true,act:'B',cur:{A:null,B:null},geom:{A:null,B:null}};
 let cmpOn=false;
 function cmpMeta(p){ // 원본(속도 Peak) 스펙트럼과 축 정보
  if(p==='A'){const s=C.sv;return s?{raw:s.raw,fs:s.fs,df:s.df,mi:s.mi,kc:s.kc,maxHz:s.maxHz}:null;}
@@ -837,6 +837,9 @@ function specConv(raw,fs,df){
  const k=mode==='rms'?Math.SQRT1_2:1;return raw.map(v=>v*k);
 }
 function cmpHiAll(){return Math.max(maxHz,C.sv?C.sv.maxHz:0);}
+// (v31) 자동 Y 눈금: 딱 떨어지는 값(1·2·2.5·4·5·8 x 10^n)으로 올리고, 실시간이 작아져도 줄이지 않는다(저장 스펙트럼이 출렁이지 않게).
+// 파일·모드·확대 범위·Δf(ODR)가 바뀔 때만 다시 맞춘다.
+function niceCeil(v){if(!(v>0))return 0;const e=Math.pow(10,Math.floor(Math.log10(v))),r=v/e;for(const q of [1,2,2.5,4,5,8,10])if(r<=q+1e-9)return q*e;return 10*e;}
 function cmpRange(){
  const H=cmpHiAll();if(!C.zoom)return{lo:0,hi:H};
  const lo=Math.max(0,C.zoom.lo),hi=Math.min(H,C.zoom.hi);
@@ -904,7 +907,7 @@ function cmpPanel(p,M,a,q,max){
  ctx.clearRect(0,0,w,h);ctx.strokeStyle='#35414d';ctx.lineWidth=1;ctx.font='10px Arial';
  for(let i=0;i<=5;i++){const x=L+pw*i/5;ctx.beginPath();ctx.moveTo(x,T);ctx.lineTo(x,T+ph);ctx.stroke();ctx.fillStyle='#aab7c4';
   const t=C.zoom?zFmt(q.lo+sp*i/5,sp):String((q.lo+sp*i/5)|0),tw=ctx.measureText(t).width;ctx.fillText(t,Math.max(2,Math.min(x-tw/2,w-tw-1)),h-7);}
- for(let i=0;i<=4;i++){const y=T+ph*i/4;ctx.beginPath();ctx.moveTo(L,y);ctx.lineTo(w-R,y);ctx.stroke();ctx.fillStyle='#aab7c4';ctx.fillText((max*(1-i/4)).toFixed(mode==='g'?(max<0.1?4:max<1?3:2):(max<1?2:1)),1,y+3);}
+ for(let i=0;i<=4;i++){const y=T+ph*i/4;ctx.beginPath();ctx.moveTo(L,y);ctx.lineTo(w-R,y);ctx.stroke();ctx.fillStyle='#aab7c4';ctx.fillText(String(+(max*(1-i/4)).toPrecision(3)),1,y+3);}
  const msg=t=>{ctx.save();ctx.fillStyle='#7d8996';ctx.font='12px Arial';ctx.textAlign='center';ctx.fillText(t,L+pw/2,T+ph/2);ctx.restore();};
  if(!M){C.geom[p]=null;msg(p==='A'?'저장 파일을 불러오세요':'실시간 스펙트럼 대기');return;}
  const [k0,k1]=visK(M,q);
@@ -915,7 +918,7 @@ function cmpPanel(p,M,a,q,max){
  const ks=Math.max(M.kc,k0-1),ke=Math.min(M.mi,k1+1);let over=false;
  for(let k=ks;k<=ke;k++){if(k>=k0&&k<=k1&&a[k]>max)over=true;const x=xf(k*M.df),y=T+ph-(a[k]/max)*ph;if(k===ks)ctx.moveTo(x,y);else ctx.lineTo(x,y);}
  ctx.stroke();ctx.restore();
- if(!C.yAuto&&over){ctx.save();ctx.fillStyle='#ff5a5a';ctx.font='bold 10px Arial';ctx.textAlign='right';ctx.fillText('▲ 초과',w-R-3,T+11);ctx.restore();}
+ if(over&&(!C.yAuto||C.sv)){ctx.save();ctx.fillStyle='#ff5a5a';ctx.font='bold 10px Arial';ctx.textAlign='right';ctx.fillText('▲ 초과',w-R-3,T+11);ctx.restore();}
  if(C.cur[p]!==null){
   C.cur[p]=Math.max(k0,Math.min(k1,C.cur[p]));
   const cx=xf(C.cur[p]*M.df);
@@ -934,9 +937,16 @@ function cmpDraw(){
  if(!cmpOn)return;
  cmpZoomUI();
  const q=cmpRange(),P={A:cmpMeta('A'),B:cmpMeta('B')},S={};
- let m=0;
- for(const p of ['A','B']){const M=P[p];if(!M)continue;S[p]=specConv(M.raw,M.fs,M.df);const [k0,k1]=visK(M,q);for(let k=Math.max(M.kc,k0);k<=k1;k++)if(S[p][k]>m)m=S[p][k];}
- C.lastAuto=Math.max(m,mode==='g'?0.001:0.01)*1.1;
+ const mx={A:0,B:0},floor=mode==='g'?0.001:0.01;
+ for(const p of ['A','B']){const M=P[p];if(!M)continue;S[p]=specConv(M.raw,M.fs,M.df);const [k0,k1]=visK(M,q);for(let k=Math.max(M.kc,k0);k<=k1;k++)if(S[p][k]>mx[p])mx[p]=S[p][k];}
+ // (v32) 자동 Y: 저장 파일이 있으면 저장 스펙트럼 기준으로 고정(실시간 무관, 넘으면 ▲ 초과).
+ //       파일이 없을 때만 실시간 기준(딱 떨어지는 값, 커지기만 함 - 모드·확대·Δf가 바뀌면 다시 맞춤)
+ if(P.A)C.lastAuto=niceCeil(Math.max(mx.A,floor)*1.05);
+ else{
+  const key=mode+'|'+q.lo+'|'+q.hi+'|'+DF;
+  if(key!==C.holdKey){C.holdKey=key;C.hold=0;}
+  C.hold=Math.max(C.hold,niceCeil(Math.max(mx.B,floor)*1.05));C.lastAuto=C.hold;
+ }
  const max=C.yAuto?C.lastAuto:cmpManual();
  cmpYUI(max);
  cmpPanel('A',P.A,S.A,q,max);cmpPanel('B',P.B,S.B,q,max);
@@ -1019,7 +1029,7 @@ function cmpInit(){
   const r=new FileReader();
   r.onload=()=>{
    try{
-    C.sv=parseSaved(String(r.result),f.name);C.cur.A=null;
+    C.sv=parseSaved(String(r.result),f.name);C.svId++;C.cur.A=null;
     if(C.link&&C.cur.B!==null)cmpSync('B');
     document.getElementById('cNameA').textContent=f.name;
    }catch(err){
