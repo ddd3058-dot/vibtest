@@ -42,9 +42,15 @@ small{color:var(--mu)}
 .panel:before{left:-2px;top:-2px;border-left:3px solid var(--cy);border-top:3px solid var(--cy)}
 .panel:after{right:-2px;bottom:-2px;border-right:3px solid var(--cy);border-bottom:3px solid var(--cy)}
 canvas{width:100%;display:block;background:linear-gradient(180deg,#050B1E,#030714);border:1px solid rgba(0,200,255,.45);border-radius:2px;box-shadow:0 0 12px rgba(0,170,255,.22);touch-action:pan-y}
-.trend{height:80px}.wwrap{position:relative}.wave{height:124px}.spectrum{height:190px}
+.trend{height:104px}.wwrap{position:relative}.wave{height:124px}.spectrum{height:190px}
 .wbtn{position:absolute;top:4px;right:4px;height:26px;padding:0 10px;font-size:12px}
 .wbtn.man{background:linear-gradient(180deg,#FF4F9C,#B0134F);color:#fff;border-color:#FF8CBD;font-weight:700}
+/* (v39) 추세 기간 선택 */
+.tmenu{display:none;position:absolute;top:32px;right:4px;z-index:20;min-width:84px;border:1px solid var(--cy);border-radius:3px;background:#081230;box-shadow:0 4px 18px rgba(0,0,0,.7),0 0 12px rgba(0,200,255,.35)}
+.tmenu.open{display:block}
+.tmenu button{display:block;width:100%;height:42px;margin:0;padding:0 12px;border:0;border-bottom:1px solid rgba(0,180,255,.25);border-radius:0;background:none;box-shadow:none;font-size:15px;text-align:center}
+.tmenu button:last-child{border-bottom:0}
+.tmenu button.on{background:linear-gradient(90deg,var(--cy),var(--bl));color:#00122E;font-weight:700}
 /* ODR(Fmax) 선택 */
 .odrbar{display:flex;gap:6px}.ob{flex:1;text-align:center}
 .ob button{width:100%;height:54px;padding:0;font:700 16px/1 var(--num);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
@@ -172,7 +178,7 @@ canvas{width:100%;display:block;background:linear-gradient(180deg,#050B1E,#03071
 <div class="zrow atgt" id="aTgt" style="display:none"><span>대상</span><button type="button" data-t="1">기준 1</button><button type="button" data-t="2">기준 2</button><button type="button" data-t="3">같이</button></div>
 </div>
 </div>
-<div class="panel"><canvas class="trend" id="cz"></canvas></div>
+<div class="panel"><div class="wwrap"><canvas class="trend" id="cz"></canvas><button id="bTr" type="button" class="wbtn" aria-haspopup="true" aria-expanded="false">30초 ▾</button><div class="tmenu" id="trMenu"></div></div></div>
 <div class="panel"><div class="wwrap"><canvas class="wave" id="wf"></canvas><button id="bWf" type="button" class="wbtn">일시정지</button></div></div>
 <div class="status" id="specInfo">FFT 준비 중</div>
 <div class="status" id="bw"></div>
@@ -251,7 +257,10 @@ function showTab(which){ // (v23) 진동/온도 탭 전환, (v27) 비교 탭 추
 // (v22) 보드 설정값: 와이파이 모드는 보드가 페이지를 보낼 때 CFG를 주입, 블루투스 모드(GitHub 페이지)는 연결 직후 'C,' 메시지로 받는다(받기 전 기본값)
 const HAS_CFG=(typeof CFG!=='undefined');
 let FS_HZ=HAS_CFG?CFG.fs:3840, SPEC_MAX_HZ=HAS_CFG?CFG.smax:1500, BW_CUT_HZ=HAS_CFG?CFG.bw:10, ODR_HZ=HAS_CFG?CFG.odr:3840, FFT_N=HAS_CFG?CFG.n:8192;
-const trendN=150, trend=[[],[],[]], AX=['X','Y','Z'], CV=['cx','cy','cz'];
+// (v39) 추세 기간: [초, 버튼 글자, 축 글자]. 기간을 바꾸려면 이 줄만 고친다. 받은 값은 가장 긴 기간만큼 항상 보관하므로 바꾸는 즉시 지난 구간도 보인다
+const TR_SPANS=[[30,'30초','-30 s'],[60,'1분','-1 min'],[180,'3분','-3 min'],[420,'7분','-7 min']], TR_KEEP_MS=Math.max(...TR_SPANS.map(x=>x[0]))*1000;
+let trSel=0;
+const trend=[[],[],[]], AX=['X','Y','Z'], CV=['cx','cy','cz'];
 let maxHz=SPEC_MAX_HZ;
 let ws=null, lastSpec=null, lastTrendAt=0, mode='pk', last=null; // (v27) 시작 모드 Vel Peak
 let lastRawObjectC=NaN, lastAmbientC=NaN, appliedEmissivity=0.95, irOn=false; // (v23) 온도
@@ -443,18 +452,31 @@ function sizeCanvas(c){
  c.width=Math.max(1,Math.round(r.width*d)); c.height=Math.max(1,Math.round(r.height*d));
  const x=c.getContext('2d'); x.setTransform(d,0,0,d,0,0); return {ctx:x,w:r.width,h:r.height};
 }
-function drawLine(id,arr,label){
- const c=document.getElementById(id),{ctx,w,h}=sizeCanvas(c);
+function drawLine(id,all,label){ // (v39) x축 = 받은 시각 기준, 오른쪽 끝 = 가장 최근 값. 위쪽 띠(T까지)는 제목과 기간 버튼 자리
+ const c=document.getElementById(id),{ctx,w,h}=sizeCanvas(c), T=32,B=16,L=35,X1=w-7,ph=h-T-B;
+ const [sec,,ax]=TR_SPANS[trSel], span=sec*1000, tEnd=all.length?all[all.length-1].t:0;
+ let i0=0;while(i0<all.length&&all[i0].t<tEnd-span)i0++;
+ const arr=all.slice(i0), vals=arr.map(val);
  ctx.clearRect(0,0,w,h); ctx.strokeStyle=TH.grid;ctx.lineWidth=1;
- for(let i=1;i<=3;i++){let y=8+(h-22)*i/3;ctx.beginPath();ctx.moveTo(35,y);ctx.lineTo(w-5,y);ctx.stroke();}
- let max=mode==='g'?0.05:1;for(const p of arr)max=Math.max(max,val(p)*1.15);
- ctx.fillStyle=TH.title;ctx.font='bold 11px '+TH.font;ctx.fillText(label,38,13);
- ctx.fillStyle=TH.axis;ctx.font='10px '+TH.font;ctx.fillText(max.toFixed(mode==='g'?(max<1?3:2):(max<10?1:0)),2,13);ctx.fillText('0',19,h-13);
- ctx.fillText('-30 s',35,h-2);ctx.fillText('now',w-28,h-2);
+ for(let i=0;i<=3;i++){const y=T+ph*i/3;ctx.beginPath();ctx.moveTo(L,y);ctx.lineTo(w-5,y);ctx.stroke();}
+ let max=mode==='g'?0.05:1;for(const v of vals)max=Math.max(max,v*1.15);
+ ctx.fillStyle=TH.title;ctx.font='bold 11px '+TH.font;ctx.fillText(label,38,17);
+ ctx.fillStyle=TH.axis;ctx.font='10px '+TH.font;ctx.fillText(max.toFixed(mode==='g'?(max<1?3:2):(max<10?1:0)),2,T+4);ctx.fillText('0',19,h-13);
+ ctx.fillText(ax,L,h-2);ctx.fillText('now',w-28,h-2);
  if(arr.length<2)return;
- ctx.beginPath();
- arr.forEach((p,i)=>{const x=35+i*(w-42)/(trendN-1),y=h-16-(val(p)/max)*(h-25);if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);});neon(ctx,TH.trend,TH.trendRGB,35,35+(arr.length-1)*(w-42)/(trendN-1),8,h-16,1.8);
+ const xOf=k=>X1-(tEnd-arr[k].t)/span*(X1-L), yOf=v=>T+ph-(v/max)*ph;
+ ctx.beginPath();specPath(ctx,vals,0,arr.length-1,xOf,yOf); // 점이 많으면 픽셀 열마다 최소·최대만(순간 피크는 보존)
+ neon(ctx,TH.trend,TH.trendRGB,xOf(0),X1,T,T+ph,1.8);
 }
+(function(){ // (v39) 추세 기간 드롭다운
+ const b=document.getElementById('bTr'),m=document.getElementById('trMenu');
+ const open=o=>{m.classList.toggle('open',o);b.setAttribute('aria-expanded',o);};
+ const ui=()=>{b.textContent=TR_SPANS[trSel][1]+' ▾';[...m.children].forEach((x,i)=>x.classList.toggle('on',i===trSel));};
+ TR_SPANS.forEach((sp,i)=>{const x=document.createElement('button');x.type='button';x.textContent=sp[1];x.addEventListener('click',()=>{trSel=i;ui();open(false);redrawTrend();});m.appendChild(x);});
+ b.addEventListener('click',()=>open(!m.classList.contains('open')));
+ document.addEventListener('pointerdown',e=>{if(!m.contains(e.target)&&e.target!==b)open(false);}); // 바깥을 누르면 닫힘
+ ui();
+})();
 function drawSpectrum(a){
  const c=document.getElementById('spec'),{ctx,w,h}=sizeCanvas(c);
  ctx.clearRect(0,0,w,h);const L=39,R=7,T=8,B=24, pw=w-L-R,ph=h-T-B;
@@ -568,7 +590,7 @@ function handleMsg(data){
    const p=s.split(',');if(p.length<8)return; // T,Z Peak,Z rms,Z g Peak,overflow,reinit,BW Peak,BW rms
    const t=Date.now();
    const pn=performance.now();if(gT){const g=pn-gT;if(g>gMax)gMax=g;if(g>1000)gSlow++;}gT=pn;
-   trend[2].push({t,p:+p[1],r:+p[2],g:+p[3]});if(trend[2].length>trendN)trend[2].shift();
+   trend[2].push({t,p:+p[1],r:+p[2],g:+p[3]});while(trend[2].length&&trend[2][0].t<t-TR_KEEP_MS)trend[2].shift();
    last={p:+p[1],r:+p[2],g:+p[3]};
    if(p.length>=8){const bp=+p[6],br=+p[7],d=bp-last.p;document.getElementById('bw').textContent=isFinite(bp)?`BW 2차 ${BW_CUT_HZ.toFixed(1)} Hz · Z Peak ${bp.toFixed(2)} · rms ${br.toFixed(2)} · FFT Peak 대비 ${d>=0?'+':''}${d.toFixed(2)}`:'';}
    if(p.length>=11){const fs=+p[8],fm=+p[9],br=+p[10];document.getElementById('rate').textContent=isFinite(fs)?`실효 fs ${fs.toFixed(1)} Hz · ${FS_HZ.toFixed(1)}/fs ${(FS_HZ/fs).toFixed(4)} · FIFO 최대 ${fm} · CTRL1 ${br>=0?'0x'+br.toString(16).toUpperCase().padStart(2,'0'):'--'}`:'';}
