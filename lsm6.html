@@ -152,12 +152,17 @@ canvas{width:100%;display:block;background:linear-gradient(180deg,#050B1E,#03071
 .tempAmbient{margin-top:30px;padding-top:18px;border-top:1px solid rgba(0,180,255,.35);width:85%;font-size:15px;color:var(--mu)}
 .tempAmbient strong{display:block;margin-top:7px;font:700 32px/1 var(--num);color:var(--cy);text-shadow:0 0 12px var(--cy);font-variant-numeric:tabular-nums}
 .tempStatus{margin-top:20px;font-size:13px;color:var(--mu)}
+/* (v40) 숫자 칸 길게 누름 = 현재값 복사 */
+.values .value{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+.toast{position:fixed;left:50%;top:16px;transform:translateX(-50%);z-index:50;padding:10px 18px;border:1px solid var(--cy);border-radius:4px;background:#081230;color:#fff;font:700 15px var(--ui);white-space:nowrap;box-shadow:0 0 18px rgba(0,200,255,.5);opacity:0;visibility:hidden;pointer-events:none;transition:opacity .15s,visibility .15s}
+.toast.show{opacity:1;visibility:visible}
 /* (v41) 기준 이상 = 주황·빨강 글씨, 가속도 알람 = 화면 아래 띠(모든 탭 공통, 터치를 막지 않음) */
 .value .num.hot,.cv .cn.hot{color:#FF9F1A!important;text-shadow:0 0 10px rgba(255,159,26,.75)!important}
 .value .num.crit,.cv .cn.crit{color:#FF3B4E!important;text-shadow:0 0 12px rgba(255,59,78,.9)!important}
 .alarm{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:40;width:calc(100% - 20px);max-width:540px;padding:12px 14px;border:2px solid #FFB3B3;border-radius:4px;background:#C4122F;color:#fff;font:700 16px/1.35 var(--ui);text-align:center;box-shadow:0 0 22px rgba(255,40,70,.7);pointer-events:none;display:none}
 .alarm.show{display:block}
 </style></head><body>
+<div id="toast" class="toast" role="status"></div>
 <div id="alarm" class="alarm" role="alert"></div>
 <button id="bBle" class="blebtn" type="button" style="display:none">블루투스 연결</button>
 <div class="tabs">
@@ -558,6 +563,38 @@ function setMode(m){
  redrawNums();redrawTrend();redrawSpec();drawWave();
  cmpModeUI();if(cmpOn){cmpNums();cmpDraw();} // (v27) 비교 탭과 모드 공유
 }
+// ---- (v40) Vel rms / Vel Peak / g Peak 칸을 길게 누르면 화면에 보이는 현재값 숫자만 복사한다(단위 없음, 모드는 그대로) ----
+const COPY_HOLD_MS=500, COPY_MOVE_PX=12; // 누르는 시간, 이만큼 움직이면 취소(스크롤)
+let toastT=null;
+function toast(t){const e=document.getElementById('toast');e.textContent=t;e.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('show'),1500);}
+async function copyText(t){
+ try{await navigator.clipboard.writeText(t);return true;}catch(_){}
+ const a=document.createElement('textarea');a.value=t;a.readOnly=true;a.style.cssText='position:fixed;top:0;opacity:0';document.body.appendChild(a);a.select();
+ let ok=false;try{ok=document.execCommand('copy');}catch(_){}a.remove();return ok;
+}
+[['bRms','zv','Vel rms'],['bPk','zv2','Vel Peak'],['bG','zv3','g Peak']].forEach(([bid,nid,name])=>{
+ const box=document.getElementById(bid).closest('.value');let tm=null,x0=0,y0=0,held=false,job=null;
+ const stop=()=>{clearTimeout(tm);tm=null;};
+ box.addEventListener('pointerdown',e=>{
+  if(e.pointerType==='mouse'&&e.button!==0)return;
+  stop();held=false;job=null;x0=e.clientX;y0=e.clientY;
+  tm=setTimeout(()=>{
+   tm=null;held=true;
+   const v=document.getElementById(nid).textContent;
+   if(!last||!Number.isFinite(parseFloat(v))){toast('복사할 값이 없습니다');return;}
+   const done=()=>{toast(`${name} ${v} 복사됨`);if(navigator.vibrate)navigator.vibrate(40);};
+   job={v,done,p:copyText(v).then(ok=>{if(ok)done();return ok;})};
+  },COPY_HOLD_MS);
+ });
+ box.addEventListener('pointermove',e=>{if(tm&&Math.hypot(e.clientX-x0,e.clientY-y0)>COPY_MOVE_PX)stop();});
+ box.addEventListener('pointerup',async()=>{ // 누르는 중 복사를 브라우저가 막았으면 손을 뗄 때 같은 값으로 한 번 더
+  stop();const j=job;job=null;if(!j||await j.p)return;
+  if(await copyText(j.v))j.done();else toast('복사 실패');
+ });
+ ['pointercancel','pointerleave'].forEach(t=>box.addEventListener(t,stop));
+ box.addEventListener('contextmenu',e=>e.preventDefault());
+ box.addEventListener('click',e=>{if(held){held=false;e.stopPropagation();e.preventDefault();}},true); // 길게 누른 뒤에는 모드 전환 안 함
+});
 const ODRS=[1920,3840,7680], ODR_SPEC_N={1920:4096,3840:8192,7680:8192}; // 펌웨어 specNFor()와 같은 규칙. 버튼 글자 = Fmax(ODR/2.56)
 function showOdr(){
  ODRS.forEach(h=>{
