@@ -10,8 +10,7 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html{background:#050713}
 body{margin:0 auto;padding:10px 10px 24px;max-width:560px;font-family:var(--ui);color:var(--ink);min-height:100vh;
-background:radial-gradient(90% 40% at 50% 0%,rgba(0,150,255,.22),transparent 70%),radial-gradient(70% 35% at 100% 100%,rgba(255,46,136,.12),transparent 70%),
-repeating-linear-gradient(0deg,rgba(0,150,255,.06) 0 1px,transparent 1px 32px),repeating-linear-gradient(90deg,rgba(0,150,255,.06) 0 1px,transparent 1px 32px),#050713;background-attachment:fixed}
+background:#050713}
 button{font-family:inherit;cursor:pointer;touch-action:manipulation;transition:transform .07s,box-shadow .2s}
 button:active{transform:scale(.97)}
 button:focus-visible,input:focus-visible{outline:2px solid var(--cy);outline-offset:2px}
@@ -157,6 +156,12 @@ canvas{width:100%;display:block;background:linear-gradient(180deg,#050B1E,#03071
 .value .num.crit,.cv .cn.crit{color:#FF3B4E!important;text-shadow:0 0 12px rgba(255,59,78,.9)!important}
 .alarm{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:40;width:calc(100% - 20px);max-width:540px;padding:12px 14px;border:2px solid #FFB3B3;border-radius:4px;background:#C4122F;color:#fff;font:700 16px/1.35 var(--ui);text-align:center;box-shadow:0 0 22px rgba(255,40,70,.7);pointer-events:none;display:none}
 .alarm.show{display:block}
+/* 가벼운 화면: 계속 다시 그려지는 곳의 겹침 배경·그림자·글자 번짐을 없앰(스펙트럼 응답 속도) */
+.panel{background:#0A1430;box-shadow:none}
+canvas{background:#040817;box-shadow:none}
+.value,.cv,.value:has(button.on),.cv.on,.cp.act,.modebar button,.zrow button,.cur button,.ymax button,.atog,.cmodes button,.clink,.wbtn,.tabs button,.tabs button.on,.vsave{box-shadow:none}
+.value:has(button.on) .num,.cv.on .cn,h2,h3,h3:before,#tempBadge{text-shadow:none}
+.value .num.hot,.cv .cn.hot,.value .num.crit,.cv .cn.crit{text-shadow:none!important}
 </style></head><body>
 <div id="toast" class="toast" role="status"></div>
 <div id="alarm" class="alarm" role="alert"></div>
@@ -243,7 +248,7 @@ const TH={grid:'rgba(0,170,255,.16)',axis:'#7FA3D6',title:'#CFE8FF',spec:'#00F0F
 // 현재 경로를 네온 선으로 긋고, rgb가 있으면 아래를 옅게 채운다(점이 적은 추세 그래프만). x0·x1 = 경로 처음·끝 x, yb = 바닥 y, yt = 위 y
 // (v36) shadowBlur는 수천 점 경로에서 한 번에 수백 ms가 걸려 화면 터치가 밀렸다 -> 넓고 옅은 선을 밑에 한 번 더 긋는 방식으로 바꿈
 function neon(ctx,col,rgb,x0,x1,yt,yb,lw){
- const w=lw||1.4;ctx.save();ctx.strokeStyle=col;ctx.lineJoin='round';ctx.globalAlpha=0.22;ctx.lineWidth=w+3;ctx.stroke();ctx.globalAlpha=1;ctx.lineWidth=w;ctx.stroke();ctx.restore();
+ const w=lw||1.4;ctx.save();ctx.strokeStyle=col;ctx.lineJoin='round';ctx.lineWidth=w;ctx.stroke();ctx.restore();
  if(!rgb)return;ctx.lineTo(x1,yb);ctx.lineTo(x0,yb);ctx.closePath();
  const g=ctx.createLinearGradient(0,yt,0,yb);g.addColorStop(0,'rgba('+rgb+',.20)');g.addColorStop(1,'rgba('+rgb+',0)');ctx.fillStyle=g;ctx.fill();
 }
@@ -288,7 +293,7 @@ function wfPush(buf){
  wfSnap=a; wfSnapG=g; drawWave();
 }
 function drawWave(){
- const c=document.getElementById('wf'); if(!c)return;
+ const c=document.getElementById('wf'); if(!c||vibHidden())return;
  const r=c.getBoundingClientRect();
  if(!wfG||Math.abs(r.width-wfG.w)>0.5||Math.abs(r.height-wfG.h)>0.5)wfG=sizeCanvas(c);
  const {ctx,w,h}=wfG; ctx.clearRect(0,0,w,h);
@@ -446,7 +451,8 @@ function accGainFor(n,fs,df){
 function accGain(n){return accGainFor(n,FS_HZ,DF);}
 function sizeCanvas(c){
  const r=c.getBoundingClientRect(), d=window.devicePixelRatio||1;
- c.width=Math.max(1,Math.round(r.width*d)); c.height=Math.max(1,Math.round(r.height*d));
+ const W=Math.max(1,Math.round(r.width*d)),H=Math.max(1,Math.round(r.height*d));
+ if(c.width!==W||c.height!==H){c.width=W;c.height=H;} // 크기가 바뀔 때만 새로 만든다
  const x=c.getContext('2d'); x.setTransform(d,0,0,d,0,0); return {ctx:x,w:r.width,h:r.height};
 }
 function drawLine(id,all,label){ // (v39) x축 = 받은 시각 기준, 오른쪽 끝 = 가장 최근 값. 위쪽 띠(T까지)는 제목과 기간 버튼 자리
@@ -500,7 +506,7 @@ function drawSpectrum(a){
  if(anaM&&curIdx!==null)AK.draw(ctx,AK.lines(anaM,curIdx*DF,secIdx===null?null:secIdx*DF),f=>L+pw*(f/DF-vA)/vN,vA*DF,vB*DF,T,ph); // (v28) 분석 선(빨간 커서 아래)
  if(curIdx!==null){
   const cx=L+pw*(curIdx-vA)/vN;
-  ctx.save();ctx.strokeStyle=TH.cur;ctx.shadowColor=TH.cur;ctx.shadowBlur=6;ctx.globalAlpha=0.9;ctx.lineWidth=1.2;
+  ctx.save();ctx.strokeStyle=TH.cur;ctx.globalAlpha=0.9;ctx.lineWidth=1.2;
   ctx.beginPath();ctx.moveTo(cx,T);ctx.lineTo(cx,T+ph);ctx.stroke();ctx.restore();
  }
  updCurRead();anaRead();
@@ -533,10 +539,11 @@ function redrawNums(){
  document.getElementById('zv3').textContent=last.g.toFixed(3);
  document.getElementById('zv3ms').textContent=msFmt(last.g);
 }
-function redrawTrend(){drawLine('cz',trend[2],`${AX[2]} ${mode==='g'?'가속도':'속도'} ${mlabel()} 추세`);}
+const vibHidden=()=>document.getElementById('tabVib').style.display==='none';
+function redrawTrend(){if(vibHidden())return;drawLine('cz',trend[2],`${AX[2]} ${mode==='g'?'가속도':'속도'} ${mlabel()} 추세`);}
 function redrawSpec(){
  document.getElementById('specTitle').textContent=`Z축 스펙트럼 ${mlabel()}`;
- if(lastSpec){
+ if(lastSpec&&!vibHidden()){
   if(mode==='g'){const g=accGain(lastSpec.length);drawSpectrum(lastSpec.map((v,i)=>v*g[i]));}
   else{const k=mode==='rms'?Math.SQRT1_2:1;drawSpectrum(lastSpec.map(v=>v*k));}
  }
@@ -1103,7 +1110,7 @@ function cmpPanel(p,M,a,q,max){
  if(C.am&&base!==null)AK.draw(ctx,AK.lines(C.am,base,C.secHz),xf,q.lo,q.hi,T,ph); // (v34) 위아래 같은 주파수
  if(C.cur[p]!==null){
   const cx=xf(C.cur[p]*M.df);
-  ctx.save();ctx.strokeStyle=TH.cur;ctx.shadowColor=TH.cur;ctx.shadowBlur=6;ctx.globalAlpha=0.9;ctx.lineWidth=C.act===p?1.8:1.2;ctx.beginPath();ctx.moveTo(cx,T);ctx.lineTo(cx,T+ph);ctx.stroke();ctx.restore();
+  ctx.save();ctx.strokeStyle=TH.cur;ctx.globalAlpha=0.9;ctx.lineWidth=C.act===p?1.8:1.2;ctx.beginPath();ctx.moveTo(cx,T);ctx.lineTo(cx,T+ph);ctx.stroke();ctx.restore();
  }
 }
 function cmpRdText(p,M,a){
