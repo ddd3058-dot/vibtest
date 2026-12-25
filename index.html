@@ -172,7 +172,7 @@ canvas{background:#040817;box-shadow:none}
  <button id="tabBtnTemp" type="button" onclick="showTab('temp')">온도</button>
 </div>
 <div id="tabVib">
-<div class="hd"><h2><span class="led"></span>ADXL345 실시간 진동</h2><span id="tempBadge" style="display:none"></span><div class="status" id="measureState">측정 중</div></div>
+<div class="hd"><h2><span class="led"></span>ADXL345 실시간 진동 <small>BT-1</small></h2><span id="tempBadge" style="display:none"></span><div class="status" id="measureState">측정 중</div></div>
 <div class="status" id="status">ESP32 접속 대기 중...</div>
 <div class="panel vrow"><div class="values">
 <div class="value"><div class="modebar"><button id="bRms" onclick="setMode('rms')">Vel rms</button></div><div class="nrow"><span class="num" id="zv">--</span></div></div>
@@ -276,7 +276,7 @@ const TR_SPANS=[[30,'30초','-30 s'],[60,'1분','-1 min'],[180,'3분','-3 min'],
 let trSel=0;
 const trend=[[],[],[]], AX=['X','Y','Z'], CV=['cx','cy','cz'];
 let maxHz=SPEC_MAX_HZ;
-let ws=null, lastSpec=null, lastTrendAt=0, mode='pk', last=null; // (v27) 시작 모드 Vel Peak
+let lastSpec=null, lastTrendAt=0, mode='pk', last=null; // (v27) 시작 모드 Vel Peak
 let lastRawObjectC=NaN, lastAmbientC=NaN, appliedEmissivity=0.95, irOn=false; // (v23) 온도
 let DF=FS_HZ/FFT_N;
 let SPEC_TOP_HZ=Math.round(Math.min(maxHz,FS_HZ/2)); // 표시 상한(문구용)
@@ -622,14 +622,6 @@ function phReset(){phHist=[];phLast=null;document.getElementById('tachBox').styl
 function phLine(){const q=phStat();return q?`타코 1X: ${q.r.toFixed(1)} rpm (${(q.r/60).toFixed(2)} Hz) · 속도 ${q.a.toFixed(2)} mm/s Peak · 위상 ${phShow(q.m).toFixed(1)}° ±${q.dv.toFixed(1)}° (${phLead?'진행각':'지연각'}, ${q.n}회 평균)`:'';}
 document.getElementById('phSign').addEventListener('click',()=>{phLead=!phLead;phDraw();});
 document.getElementById('phClr').addEventListener('click',()=>{phHist=[];phDraw();});
-function connect(){
- const proto=location.protocol==='https:'?'wss':'ws';
- ws=new WebSocket(`${proto}://${location.hostname}:81/`);ws.binaryType='arraybuffer';
- ws.onopen=()=>{document.getElementById('status').textContent='Wi-Fi 연결됨 · 실시간 데이터 수신 중';};
- ws.onclose=()=>{document.getElementById('status').textContent='연결 끊김 · 재접속 중';irOn=false;setIrUI();updateCorrectedTemperature();setTimeout(connect,1000);};
- ws.onerror=()=>ws.close();
- ws.onmessage=e=>handleMsg(e.data);
-}
 // (v22) 수신 메시지 처리(와이파이 WebSocket·블루투스 공통). data = 문자열 또는 ArrayBuffer
 function handleMsg(data){
   if(typeof data!=='string'){
@@ -669,7 +661,7 @@ function handleMsg(data){
    if(p.length>=11){const fs=+p[8],fm=+p[9],br=+p[10];document.getElementById('rate').textContent=isFinite(fs)?`실효 fs ${fs.toFixed(1)} Hz · ${FS_HZ.toFixed(1)}/fs ${(FS_HZ/fs).toFixed(4)} · FIFO 최대 ${fm} · BW_RATE ${br>=0?'0x'+br.toString(16).toUpperCase().padStart(2,'0'):'--'}`:'';}
    alarmCheck(last.g); // (v41)
    redrawNums();redrawTrend();if(cmpOn)cmpNums();
-   document.getElementById('status').textContent=`연결됨 · FIFO overflow 표시 ${p[4]} · 센서 재초기화 ${p[5]} · 수신간격 최대 ${Math.round(Math.max(gMax,gShown))} ms · 1초 초과 ${gSlow}회`;
+   document.getElementById('status').textContent=`연결됨 · FIFO overflow 표시 ${p[4]} · 센서 재초기화 ${p[5]} · 수신간격 최대 ${Math.round(Math.max(gMax,gShown))} ms · 1초 초과 ${gSlow}회 · 스펙트럼 수신 ${spOk}/${spAll}`;
   }else if(s.startsWith('S,')){
    const p=s.split(',');lastSpec=p.slice(2).map(Number);redrawSpec();if(cmpOn)cmpDraw();
    document.getElementById('specInfo').textContent=`갱신 ${new Date().toLocaleTimeString()} · Δf ${DF.toFixed(2)} Hz · ${SPEC_LOW_CUT_HZ}–${SPEC_TOP_HZ} Hz`;
@@ -1305,20 +1297,20 @@ function cmpInit(){
  document.querySelectorAll('#caTgt [data-t]').forEach(b=>b.addEventListener('click',()=>{C.tgt=+b.getAttribute('data-t');caUI();cmpDraw();}));
  caUI();cmpModeUI();cmpZoomUI();cmpNums();
 }
-// ---- (v22) 접속: 보드 와이파이(http://192.168.4.1)로 열리면 WebSocket, 그 밖(GitHub https)은 블루투스 ----
-const USE_BLE=location.protocol!=='http:';
+// ---- 접속: 블루투스 전용 ----
+let spOk=0,spAll=0,spFid=-1; // 끝까지 받은 스펙트럼 / 보드가 보낸 스펙트럼(프레임 번호로 셈)
 const BLE_SVC='6e7a0001-5b8e-4c1a-9d6e-7a1b2c3d4e5f', BLE_DATA='6e7a0002-5b8e-4c1a-9d6e-7a1b2c3d4e5f', BLE_CMD='6e7a0003-5b8e-4c1a-9d6e-7a1b2c3d4e5f';
 let bleDev=null, bleCmd=null, bleUp=false, bleTry=0; const bleAsm={};
-function linkUp(){return USE_BLE?bleUp:(ws!==null&&ws.readyState===1);}
+function linkUp(){return bleUp;}
 function linkSend(t){
- if(USE_BLE){if(bleCmd)bleCmd.writeValue(new TextEncoder().encode(t)).catch(()=>{});}
- else if(ws&&ws.readyState===1)ws.send(t);
+ if(bleCmd)bleCmd.writeValue(new TextEncoder().encode(t)).catch(()=>{});
 }
 function bleBtn(show){document.getElementById('bBle').style.display=show?'block':'none';}
 // 조각 머리 6 B = [종류 1:스펙트럼 2:파형 3:텍스트][프레임번호][조각번호 2B][조각수 2B]. 순서대로 모아 완성되면 handleMsg로 넘긴다
 function bleOnData(e){
  const v=e.target.value,n=v.byteLength;if(n<6)return;
  const type=v.getUint8(0),fid=v.getUint8(1),idx=v.getUint16(2,true),tot=v.getUint16(4,true);
+ if(type===1&&fid!==spFid){spAll+=spFid<0?1:(fid-spFid)&255;spFid=fid;}
  let a=bleAsm[type];
  if(idx===0)a=bleAsm[type]={fid,tot,next:0,parts:[],len:0,bad:false};
  if(!a)return;
@@ -1327,11 +1319,13 @@ function bleOnData(e){
  a.parts.push(part);a.len+=part.length;a.next=idx+1;
  if(idx===tot-1){
   bleAsm[type]=null;if(a.bad)return;
+  if(type===1)spOk++;
   const out=new Uint8Array(a.len);let o=0;for(const p of a.parts){out.set(p,o);o+=p.length;}
   if(type===3)handleMsg(new TextDecoder().decode(out));else handleMsg(out.buffer);
  }
 }
 async function bleOpen(){
+ spOk=spAll=0;spFid=-1;
  const srv=await bleDev.gatt.connect();
  const svc=await srv.getPrimaryService(BLE_SVC);
  const d=await svc.getCharacteristic(BLE_DATA);
@@ -1369,8 +1363,8 @@ async function bleConnect(){
  }catch(err){st.textContent='블루투스 연결 안 됨: '+err.message;bleBtn(true);}
 }
 updZoomUI();cmpInit();anaUI();
-if(USE_BLE){
+{
  document.getElementById('bBle').addEventListener('click',bleConnect);
  bleBtn(true);document.getElementById('status').textContent='[블루투스 연결]을 누르고 보드를 고르세요';
-}else connect();
+}
 </script></body></html>
