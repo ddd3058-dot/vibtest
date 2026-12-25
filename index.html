@@ -3,6 +3,7 @@
 <title>ADXL345 Vibration</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Noto+Sans+KR:wght@400;500;700&display=swap">
 <style>
+/* BT-2: 배경 격자와 그래프 안 눈금선을 모두 삭제(실시간 화면·비교 탭·저장 파일). 축 숫자는 유지 */
 /* ADXL345용: lsm6.html v41 화면·기능 이식(2026-12-25). 아래 (vNN) 표시는 lsm6.html 버전 번호 */
 /* (v35) 사이버펑크 색감 · 사각 버튼 · 선택 탭 위 불빛 바(조종 패널) · 분석 화면(스펙트럼)에는 움직이는 효과 없음 */
 :root{color-scheme:dark;--cy:#00F0FF;--bl:#2D6BFF;--mg:#FF2E88;--ink:#DDEEFF;--mu:#7F9DC8;--scr:rgba(2,8,26,.88);--ln:rgba(0,180,255,.45);--ln2:rgba(0,180,255,.28);
@@ -172,7 +173,7 @@ canvas{background:#040817;box-shadow:none}
  <button id="tabBtnTemp" type="button" onclick="showTab('temp')">온도</button>
 </div>
 <div id="tabVib">
-<div class="hd"><h2><span class="led"></span>ADXL345 실시간 진동 <small>BT-1</small></h2><span id="tempBadge" style="display:none"></span><div class="status" id="measureState">측정 중</div></div>
+<div class="hd"><h2><span class="led"></span>ADXL345 실시간 진동 <small>BT-2</small></h2><span id="tempBadge" style="display:none"></span><div class="status" id="measureState">측정 중</div></div>
 <div class="status" id="status">ESP32 접속 대기 중...</div>
 <div class="panel vrow"><div class="values">
 <div class="value"><div class="modebar"><button id="bRms" onclick="setMode('rms')">Vel rms</button></div><div class="nrow"><span class="num" id="zv">--</span></div></div>
@@ -300,8 +301,6 @@ function drawWave(){
  const L=39,R=7,T=16,B=14, pw=w-L-R, ph=h-T-B, mid=T+ph/2;
  const S=mode==='g'?wfSnapG:wfSnap, n=S?S.length:0, ms=n?Math.round(n*1000/WF_FS):WF_DEF_MS;
  ctx.strokeStyle=TH.grid;ctx.lineWidth=1;
- for(let i=0;i<=4;i++){const y=T+ph*i/4;ctx.beginPath();ctx.moveTo(L,y);ctx.lineTo(w-R,y);ctx.stroke();}
- for(let i=0;i<=4;i++){const x=L+pw*i/4;ctx.beginPath();ctx.moveTo(x,T);ctx.lineTo(x,T+ph);ctx.stroke();}
  ctx.fillStyle=TH.title;ctx.font='bold 11px '+TH.font;ctx.fillText(`Z Time wave Form ${mode==='g'?'가속도 (g)':'속도 (mm/s)'} - ${ms}ms`,L,12);
  ctx.fillStyle=TH.axis;ctx.font='10px '+TH.font;ctx.fillText('0',L,h-2);ctx.fillText(`${ms} ms`,w-R-36,h-2);
  if(!n)return;
@@ -461,7 +460,6 @@ function drawLine(id,all,label){ // (v39) x축 = 받은 시각 기준, 오른쪽
  let i0=0;while(i0<all.length&&all[i0].t<tEnd-span)i0++;
  const arr=all.slice(i0), vals=arr.map(val);
  ctx.clearRect(0,0,w,h); ctx.strokeStyle=TH.grid;ctx.lineWidth=1;
- for(let i=0;i<=3;i++){const y=T+ph*i/3;ctx.beginPath();ctx.moveTo(L,y);ctx.lineTo(w-5,y);ctx.stroke();}
  let max=mode==='g'?0.05:1;for(const v of vals)max=Math.max(max,v*1.15);
  ctx.fillStyle=TH.title;ctx.font='bold 11px '+TH.font;ctx.fillText(label,38,17);
  ctx.fillStyle=TH.axis;ctx.font='10px '+TH.font;ctx.fillText(max.toFixed(mode==='g'?(max<1?3:2):(max<10?1:0)),2,T+4);ctx.fillText('0',19,h-13);
@@ -486,13 +484,13 @@ function drawSpectrum(a){
  ctx.strokeStyle=TH.grid;ctx.lineWidth=1;
  const maxIndex=Math.min(a.length-1,Math.floor(maxHz/DF));
  const [vA,vB]=viewIdx(maxIndex),vN=Math.max(1,vB-vA),vSp=(vB-vA)*DF; // (v24) 보이는 빈 범위
- for(let i=0;i<=5;i++){let x=L+pw*i/5;ctx.beginPath();ctx.moveTo(x,T);ctx.lineTo(x,T+ph);ctx.stroke();ctx.fillStyle=TH.axis;ctx.font='10px '+TH.font;
+ for(let i=0;i<=5;i++){let x=L+pw*i/5;ctx.fillStyle=TH.axis;ctx.font='10px '+TH.font;
   const t=zoom?zFmt((vA+vN*i/5)*DF,vSp):String(i*maxHz/5|0),tw=ctx.measureText(t).width;ctx.fillText(t,Math.max(2,Math.min(x-tw/2,w-tw-1)),h-7);} // (v25) 전체 보기도 눈금 가운데 + 끝 숫자 화면 안으로
  const kCut=Math.min(Math.max(0,Math.ceil(SPEC_LOW_CUT_HZ/DF-1e-9)),a.length-1);
  const ks=Math.max(kCut,vA);
  let max=0;if(!zoom){for(let i=kCut;i<a.length;i++)if(a[i]>max)max=a[i];}else{for(let i=ks;i<=vB;i++)if(a[i]>max)max=a[i];}max=Math.max(max,mode==='g'?0.001:0.01)*1.1;
  lastAutoMax=max; if(!yAuto)max=getManual(); lastShownMax=max;
- for(let i=0;i<=4;i++){let y=T+ph*i/4;ctx.beginPath();ctx.moveTo(L,y);ctx.lineTo(w-R,y);ctx.stroke();ctx.fillStyle=TH.axis;ctx.fillText((max*(1-i/4)).toFixed(mode==='g'?(max<0.1?4:max<1?3:2):(max<1?2:1)),1,y+3);}
+ for(let i=0;i<=4;i++){let y=T+ph*i/4;ctx.fillStyle=TH.axis;ctx.fillText((max*(1-i/4)).toFixed(mode==='g'?(max<0.1?4:max<1?3:2):(max<1?2:1)),1,y+3);}
  ctx.save();ctx.beginPath();ctx.rect(L,T-1,pw,ph+3);ctx.clip();
  ctx.beginPath();
  let over=false;
@@ -824,7 +822,7 @@ setInterval(()=>{gShown=gMax;gMax=0;},10000);
 // 파일 안 <script type="application/json" id="vibData">에 넣어 저장 파일 자체(세 모드 전환)와 비교 탭이 같은 값을 읽는다.
 const SAVE_CSS=':root{color-scheme:dark;--cy:#00F0FF;--bl:#2D6BFF;--mg:#FF2E88;--mu:#7F9DC8;--scr:rgba(2,8,26,.88);--ln:rgba(0,180,255,.45)}'
 +'*{box-sizing:border-box}html{background:#050713}body{font-family:"Noto Sans KR",-apple-system,"Segoe UI",Arial,sans-serif;margin:0 auto;padding:10px;max-width:760px;color:#DDEEFF;'
-+'background:radial-gradient(90% 40% at 50% 0%,rgba(0,150,255,.22),transparent 70%),repeating-linear-gradient(0deg,rgba(0,150,255,.06) 0 1px,transparent 1px 32px),repeating-linear-gradient(90deg,rgba(0,150,255,.06) 0 1px,transparent 1px 32px),#050713;background-attachment:fixed}'
++'background:#050713}'
 +'h2{font:700 18px "Chakra Petch",Arial,sans-serif;margin:4px 0 8px;color:#fff;text-shadow:1px 0 rgba(255,46,136,.8),-1px 0 rgba(0,240,255,.8)}'
 +'h3{font:700 14px "Chakra Petch",Arial,sans-serif;margin:4px 0 8px;color:var(--cy)}h3:before{content:"//";color:var(--mg);margin-right:6px}'
 +'.status{font-size:12px;color:var(--mu);margin-bottom:4px}'
@@ -885,9 +883,9 @@ function savedMain(D){
   let ax=0;for(let k=ks;k<=vB;k++)if(a[k]>ax)ax=a[k];ax=Math.max(ax,isG?0.001:0.01)*1.1;
   const man=!Y.auto&&Y.man&&Y.man[m]>0,max=man?Y.man[m]:ax;
   ctx.clearRect(0,0,w,h);ctx.strokeStyle='rgba(0,170,255,.16)';ctx.lineWidth=1;
-  for(let i=0;i<=5;i++){const x=L+pw*i/5;ctx.beginPath();ctx.moveTo(x,T);ctx.lineTo(x,T+ph);ctx.stroke();ctx.fillStyle='#7FA3D6';ctx.font='10px "Chakra Petch",Arial';
+  for(let i=0;i<=5;i++){const x=L+pw*i/5;ctx.fillStyle='#7FA3D6';ctx.font='10px "Chakra Petch",Arial';
    const t=zm?zf((vA+vN*i/5)*df,vSp):String(i*D.maxHz/5|0),tw=ctx.measureText(t).width;ctx.fillText(t,Math.max(2,Math.min(x-tw/2,w-tw-1)),h-7);}
-  for(let i=0;i<=4;i++){const y=T+ph*i/4;ctx.beginPath();ctx.moveTo(L,y);ctx.lineTo(w-Rm,y);ctx.stroke();ctx.fillStyle='#7FA3D6';ctx.fillText((max*(1-i/4)).toFixed(isG?(max<0.1?4:max<1?3:2):(max<1?2:1)),1,y+3);}
+  for(let i=0;i<=4;i++){const y=T+ph*i/4;ctx.fillStyle='#7FA3D6';ctx.fillText((max*(1-i/4)).toFixed(isG?(max<0.1?4:max<1?3:2):(max<1?2:1)),1,y+3);}
   ctx.save();ctx.beginPath();ctx.rect(L,T-1,pw,ph+3);ctx.clip();ctx.beginPath();
   let over=false;
   for(let k=ks;k<=vB;k++)if(a[k]>max){over=true;break;}
@@ -1082,9 +1080,9 @@ function cmpPanel(p,M,a,q,max){
  const L=39,R=7,T=8,B=24,pw=w-L-R,ph=h-T-B,sp=q.hi-q.lo,xf=f=>L+pw*(f-q.lo)/sp;
  document.getElementById('cp'+p).classList.toggle('act',C.act===p);
  ctx.clearRect(0,0,w,h);ctx.strokeStyle=TH.grid;ctx.lineWidth=1;ctx.font='10px '+TH.font;
- for(let i=0;i<=5;i++){const x=L+pw*i/5;ctx.beginPath();ctx.moveTo(x,T);ctx.lineTo(x,T+ph);ctx.stroke();ctx.fillStyle=TH.axis;
+ for(let i=0;i<=5;i++){const x=L+pw*i/5;ctx.fillStyle=TH.axis;
   const t=C.zoom?zFmt(q.lo+sp*i/5,sp):String((q.lo+sp*i/5)|0),tw=ctx.measureText(t).width;ctx.fillText(t,Math.max(2,Math.min(x-tw/2,w-tw-1)),h-7);}
- for(let i=0;i<=4;i++){const y=T+ph*i/4;ctx.beginPath();ctx.moveTo(L,y);ctx.lineTo(w-R,y);ctx.stroke();ctx.fillStyle=TH.axis;ctx.fillText(String(+(max*(1-i/4)).toPrecision(3)),1,y+3);}
+ for(let i=0;i<=4;i++){const y=T+ph*i/4;ctx.fillStyle=TH.axis;ctx.fillText(String(+(max*(1-i/4)).toPrecision(3)),1,y+3);}
  const msg=t=>{ctx.save();ctx.fillStyle=TH.msg;ctx.font='12px '+TH.font;ctx.textAlign='center';ctx.fillText(t,L+pw/2,T+ph/2);ctx.restore();};
  if(!M){C.geom[p]=null;msg(p==='A'?'저장 파일을 불러오세요':'실시간 스펙트럼 대기');return;}
  const [k0,k1]=visK(M,q);
