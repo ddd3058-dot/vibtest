@@ -174,6 +174,9 @@ canvas{width:100%;display:block;background:linear-gradient(180deg,#050B1E,#03071
 <div class="value"><div class="modebar"><button id="bPk" class="on" onclick="setMode('pk')">Vel Peak</button></div><div class="nrow"><span class="num" id="zv2">--</span></div></div>
 <div class="value"><div class="modebar"><button id="bG" onclick="setMode('g')">g Peak<span class="ms" id="zv3ms">-- m/s²</span></button></div><div class="nrow"><span class="num" id="zv3">--</span></div></div>
 </div><button id="bSave" type="button" class="vsave" onclick="saveHtml()">화면<br>저장</button></div>
+<div class="panel" id="tachBox" style="display:none"><div class="sh"><h3>타코 1X 위상</h3><div class="cbtns"><button id="phSign" type="button" class="atog">지연각</button><button id="phClr" type="button" class="atog">평균 다시</button></div></div>
+<div class="cvals"><div class="cv"><div class="cl">RPM <span id="phHz"></span></div><div class="cn" id="phRpm">--</div></div><div class="cv"><div class="cl">1X Vel Peak</div><div class="cn" id="phAmp">--</div></div><div class="cv on"><div class="cl">위상(°)</div><div class="cn" id="phDeg">--</div></div></div>
+<div class="crd" id="phAvg"></div><div class="status" id="phSt" style="text-align:center;margin:4px 0 0"></div></div>
 <div class="panel"><div class="sh"><h3 id="specTitle">Z축 스펙트럼 Vel Peak</h3><div class="ymax"><span>Y max</span><input id="yMaxIn" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" placeholder="자동"><button id="bAuto" type="button" class="">자동</button></div></div><canvas class="spectrum" id="spec"></canvas>
 <div class="zoom"><div class="zrow"><button id="zAll" type="button" class="on">전체</button><button id="zOut" type="button">확대 −</button><button id="zIn" type="button">확대 +</button></div>
 <div class="zrow"><span>시작</span><input id="zLo" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off"><span>~ 끝</span><input id="zHi" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off"><span>Hz</span><button id="zApply" type="button" class="za">적용</button></div></div>
@@ -578,6 +581,40 @@ async function copyText(t){
  box.addEventListener('contextmenu',e=>e.preventDefault());
  box.addEventListener('click',e=>{if(held){held=false;e.stopPropagation();e.preventDefault();}},true); // 길게 누른 뒤에는 모드 전환 안 함
 });
+// ---- 타코 1X 위상: 보드가 1초마다 P 메시지로 보낸다. P,상태,rpm,1X 속도 Peak,위상(지연각),회전수,펄스 간격 폭 %,핀 상태,펄스 누적
+// 지연각 = 타코 펄스 뒤 진동 속도가 + 최대가 될 때까지의 각도(0~360). [진행각] = 360 - 지연각. 평균은 최근 10회(각도 평균)
+const PH_N=10, PH_ST={1:'펄스 없음',2:'회전수 부족(더 기다리거나 회전수를 올리세요)',3:'펄스 간격이 불규칙함 · 타코 거리·각도 확인',4:'샘플 시각 준비 중'};
+let phLead=false, phHist=[], phLast=null;
+const phShow=d=>phLead?(360-d)%360:d;
+function phStat(){ // 최근 값의 원형 평균과 최대 편차
+ if(!phHist.length)return null;
+ let c=0,s=0,a=0,r=0;for(const h of phHist){c+=Math.cos(h.d*Math.PI/180);s+=Math.sin(h.d*Math.PI/180);a+=h.a;r+=h.r;}
+ const m=(Math.atan2(s,c)*180/Math.PI+360)%360,n=phHist.length;
+ return {m,n,a:a/n,r:r/n,dv:Math.max(...phHist.map(h=>Math.abs(((h.d-m+540)%360)-180)))};
+}
+function phDraw(){
+ const T=(id,t)=>document.getElementById(id).textContent=t,L=phLast;if(!L)return;
+ const ok=L.st===0,q=phStat();
+ T('phRpm',ok?L.r.toFixed(1):'--');T('phHz',ok?`(${(L.r/60).toFixed(2)} Hz)`:'');T('phAmp',ok?L.a.toFixed(2):'--');T('phDeg',ok?(Math.round(phShow(L.d))%360)+'°':'--');
+ T('phAvg',q?`평균 ${phShow(q.m).toFixed(1)}° ±${q.dv.toFixed(1)}° · ${q.a.toFixed(2)} mm/s · ${q.r.toFixed(1)} rpm (${q.n}회)`:'');
+ T('phSt',(ok?`${L.n}회전 사용 · 펄스 간격 폭 ${L.j.toFixed(1)} %`:PH_ST[L.st]||'')+` · 입력 ${L.lv?'HIGH(반사 있음)':'LOW'} · 펄스 ${L.c}개`);
+ T('phSign',phLead?'진행각':'지연각');
+}
+function phMsg(p){
+ if(p.length<9)return;
+ phLast={st:+p[1],r:+p[2],a:+p[3],d:+p[4],n:+p[5],j:+p[6],lv:p[7]==='1',c:+p[8]};
+ document.getElementById('tachBox').style.display='block';
+ if(phLast.st!==0)phHist=[];
+ else{
+  if(phHist.length&&Math.abs(phLast.r/phHist[0].r-1)>0.02)phHist=[]; // 회전수가 2 % 넘게 바뀌면 평균을 새로 시작
+  phHist.push({r:phLast.r,a:phLast.a,d:phLast.d});if(phHist.length>PH_N)phHist.shift();
+ }
+ phDraw();
+}
+function phReset(){phHist=[];phLast=null;document.getElementById('tachBox').style.display='none';}
+function phLine(){const q=phStat();return q?`타코 1X: ${q.r.toFixed(1)} rpm (${(q.r/60).toFixed(2)} Hz) · 속도 ${q.a.toFixed(2)} mm/s Peak · 위상 ${phShow(q.m).toFixed(1)}° ±${q.dv.toFixed(1)}° (${phLead?'진행각':'지연각'}, ${q.n}회 평균)`:'';}
+document.getElementById('phSign').addEventListener('click',()=>{phLead=!phLead;phDraw();});
+document.getElementById('phClr').addEventListener('click',()=>{phHist=[];phDraw();});
 function connect(){
  const proto=location.protocol==='https:'?'wss':'ws';
  ws=new WebSocket(`${proto}://${location.hostname}:81/`);ws.binaryType='arraybuffer';
@@ -629,7 +666,8 @@ function handleMsg(data){
   }else if(s.startsWith('S,')){
    const p=s.split(',');lastSpec=p.slice(2).map(Number);redrawSpec();if(cmpOn)cmpDraw();
    document.getElementById('specInfo').textContent=`갱신 ${new Date().toLocaleTimeString()} · Δf ${DF.toFixed(2)} Hz · ${SPEC_LOW_CUT_HZ}–${SPEC_TOP_HZ} Hz`;
-  }else if(s.startsWith('R,')){
+  }else if(s.startsWith('P,')){phMsg(s.split(','));
+  }else if(s.startsWith('R,')){phReset();
    const running=s.substring(2)==='1';
    document.getElementById('measureState').textContent=running?'측정 중':'정지';
    if(running){wfSnap=null;wfSnapG=null;drawWave();for(let i=0;i<3;i++)trend[i].length=0;lastSpec=null;curIdx=null;secIdx=null;updCurRead();anaRead();redrawTrend();document.getElementById('specInfo').textContent=`스펙트럼 계산 중 · ${SPEC_LOW_CUT_HZ}–${SPEC_TOP_HZ} Hz`;C.cur.B=null;if(cmpOn){cmpNums();cmpDraw();}}
@@ -940,7 +978,7 @@ function saveHtml(){
  const html='<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"><title>vib '+tl+' '+tag+'</title><style>'+SAVE_CSS+'</style></head><body>'
  +'<h2>진동 측정 저장 (ADXL345)</h2><div class="status">저장 시각 '+tl+'</div>'
  +'<div class="status">Fmax '+fmax+' Hz · 실효 fs '+FS_HZ.toFixed(1)+' Hz · Δf '+DF.toFixed(2)+' Hz · 원본 스펙트럼 저장(버튼으로 세 모드 전환)</div>'
- +'<div class="status">'+tempLine+'</div>'
+ +'<div class="status">'+tempLine+'</div>'+(phLine()?'<div class="status">'+phLine()+'</div>':'')
  +'<div class="panel"><div class="values">'+lab('rms','Vel rms (mm/s)',last.r.toFixed(2))+lab('pk','Vel Peak (mm/s)',last.p.toFixed(2))+lab('g','g Peak (g)',last.g.toFixed(3),'<span class="ms">'+msFmt(last.g)+'</span>')+'</div></div>'
  +'<div class="panel"><h3 id="stitle">Z축 스펙트럼 '+mlabel()+'</h3><canvas id="spec"></canvas>'
  +'<div class="zrow"><button id="zAll" type="button">전체</button><button id="zOut" type="button">확대 −</button><button id="zIn" type="button">확대 +</button></div>'
