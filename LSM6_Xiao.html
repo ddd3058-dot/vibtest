@@ -917,7 +917,7 @@ function vibPage(D){
 // 측정표 저장 파일 안에서 도는 코드(바깥 변수를 쓰지 않는다. AK = anaKit만 같은 파일 안에 정의). R = {k:위치 이름, c:칸}
 function reportMain(R){
  const $=id=>document.getElementById(id),C=R.c,CODE=R.k,DIR=['H','V','A'],name=i=>CODE[Math.floor(i/3)]+DIR[i%3],all=q=>document.querySelectorAll(q);
- let q='p',sel=Math.max(0,C.findIndex(c=>c&&c.page)),cmp=false,shown=-1;
+ let q='p',sel=Math.max(0,C.findIndex(c=>c&&c.page)),cmp='',shown=-1; // cmp: '' = 1점 상세, 'hva' = 한 위치의 세 방향, 'mac' = 한 방향의 모든 위치
  function table(){
   let h='<tr><th></th>'+CODE.map(c=>'<th class="pos">'+c+'</th>').join('')+'</tr>';
   DIR.forEach((d,r)=>{h+='<tr><th>'+d+'</th>'+CODE.map((_,col)=>{const i=col*3+r,c=C[i];
@@ -925,30 +925,30 @@ function reportMain(R){
   $('t').innerHTML=h;$('t').className=CODE.length>4?'w6':'';
   all('[data-q]').forEach(b=>b.classList.toggle('on',b.dataset.q===q));
  }
- // ---- (v43) H·V·A 비교: 1점 상세와 같은 확대·커서·분석 도구. 커서와 분석 선은 세 그래프가 같은 주파수 ----
+ // ---- (v43) H·V·A 비교, (v44) 기기 비교: 1점 상세와 같은 확대·커서·분석 도구. 커서와 분석 선은 모든 그래프가 같은 주파수 ----
  let zm=null,cur=null,am=null,sec=null,tgt=1,auto=false,G=null,hold=null; // zm = {lo,hi} Hz(null = 전체), cur·sec = 빈 번호
- const two=()=>AK.two(am),base=()=>sel-sel%3;
- function load(){ // 지금 위치의 세 방향
-  const set=[0,1,2].map(k=>C[base()+k]),has=set.filter(c=>c&&c.s);
-  if(!has.length)return null;
-  const df=has[0].df,n=Math.min(...has.map(c=>c.s.length)),kc=Math.min(n-1,Math.ceil(10/df-1e-9)),max=(n-1)*df;
+ const two=()=>AK.two(am),ids=()=>cmp==='mac'?CODE.map((_,p)=>p*3+sel%3):[0,1,2].map(k=>sel-sel%3+k); // 지금 비교하는 칸 번호
+ function load(){
+  const id=ids(),f0=id.map(i=>C[i]).find(c=>c&&c.s);if(!f0)return null;
+  const set=id.map(i=>{const c=C[i];return c&&c.s&&Math.abs(c.df/f0.df-1)<0.001?c:null;}),has=set.filter(Boolean); // Δf가 다른 칸은 같은 축에 그릴 수 없어 뺀다
+  const lab=id.map(name),df=f0.df,n=Math.min(...has.map(c=>c.s.length)),kc=Math.min(n-1,Math.ceil(10/df-1e-9)),max=(n-1)*df;
   let vA=0,vB=n-1;if(zm){vA=Math.max(0,Math.floor(zm.lo/df));vB=Math.min(n-1,Math.ceil(zm.hi/df));if(vB-vA<2)vA=Math.max(0,vB-2);}
-  return {set,has,df,n,kc,max,vA,vB,ks:Math.max(kc,vA)};
+  return {id,lab,set,has,df,n,kc,max,vA,vB,ks:Math.max(kc,vA)};
  }
  function three(){
-  $('ct').textContent=CODE[base()/3]+' H·V·A (속도 Peak mm/s, 같은 Y축)';
+  $('ct').textContent=(cmp==='mac'?DIR[sel%3]+' 방향 기기 비교':CODE[Math.floor(sel/3)]+' H·V·A')+' (속도 Peak mm/s, 같은 Y축)';
   G=load();
   all('#cmp .zrow,#cmp .cur').forEach(e=>e.style.display=G?'flex':'none');
   if(!G){$('cv').textContent='저장된 스펙트럼 없음';$('cAn').textContent='';return;}
-  const {set,has,df,kc,max,vA,vB,ks}=G,vN=Math.max(1,vB-vA),sp=(vB-vA)*df,f=v=>sp>=50?String(Math.round(v)):v.toFixed(sp>=5?1:2);
+  const {id,lab,set,has,df,kc,max,vA,vB,ks}=G,vN=Math.max(1,vB-vA),sp=(vB-vA)*df,f=v=>sp>=50?String(Math.round(v)):v.toFixed(sp>=5?1:2);
   let ym=0.01,pk=ks;has.forEach(c=>{for(let k=ks;k<=vB;k++)if(c.s[k]>ym){ym=c.s[k];pk=k;}});ym*=1.1;
   if(cur===null)cur=pk;cur=Math.max(ks,Math.min(vB,cur));
-  if(all('#cv canvas').length!==3){$('cv').innerHTML='<canvas></canvas><canvas></canvas><canvas></canvas>';all('#cv canvas').forEach(touch);}
+  if(all('#cv canvas').length!==set.length){$('cv').innerHTML=set.map(()=>'<canvas></canvas>').join('');all('#cv canvas').forEach(cv=>{if(set.length>3)cv.style.height='100px';touch(cv);});}
   all('#cv canvas').forEach((cv,j)=>{
    const c=set[j],r=cv.getBoundingClientRect(),d=devicePixelRatio||1,w=r.width,h=r.height,L=34,T=14,ph=h-28,x=cv.getContext('2d');
    cv.width=w*d;cv.height=h*d;x.scale(d,d);x.font='10px Arial';
    const pw=w-L-6,X=k=>L+(k-vA)/vN*pw,Y=v=>T+(1-v/ym)*ph;G.L=L;G.pw=pw;
-   x.fillStyle='#CFE8FF';x.fillText(name(base()+j)+(c&&c.s?'':' (없음)'),L+4,11);
+   x.fillStyle='#CFE8FF';x.fillText(lab[j]+(c?'':C[id[j]]&&C[id[j]].s?' (Fmax가 달라 비교 불가)':' (없음)'),L+4,11);
    x.fillStyle='#7FA3D6';x.fillText(ym.toFixed(2),2,18);x.fillText('0',2,h-14);
    for(let i=0;i<=4;i++){const t=f((vA+vN*i/4)*df);x.fillText(t,Math.min(X(vA+vN*i/4),w-x.measureText(t).width-2),h-3);}
    if(!c||!c.s)return;
@@ -957,9 +957,9 @@ function reportMain(R){
    if(am)AK.draw(x,AK.lines(am,cur*df,sec===null?null:sec*df),v=>X(v/df),vA*df,vB*df,T,ph);
    x.strokeStyle='#FF2E88';x.beginPath();x.moveTo(X(cur),T);x.lineTo(X(cur),h-14);x.stroke();
   });
-  $('crd').innerHTML=(cur*df).toFixed(2)+' Hz ('+Math.round(cur*df*60)+' CPM)<br>'+set.map((c,j)=>DIR[j]+' '+(c&&c.s?c.s[cur].toFixed(3):'--')).join(' · ')+' mm/s';
+  $('crd').innerHTML=(cur*df).toFixed(2)+' Hz ('+Math.round(cur*df*60)+' CPM)<br>'+set.map((c,j)=>'<span style="font-size:inherit;color:inherit;white-space:nowrap">'+(cmp==='mac'?lab[j]:DIR[j])+' '+(c?c.s[cur].toFixed(3):'--')+'</span>').join(' · ')+' mm/s';
   const tx=c=>AK.text(am,cur,sec,c.s,df,kc,3,'mm/s',tgt);
-  $('cAn').innerHTML=!am?'':two()&&sec===null?tx(has[0]):set.map((c,j)=>c&&c.s?'<div style="margin-bottom:5px"><b>'+DIR[j]+'</b> · '+tx(c)+'</div>':'').join('');
+  $('cAn').innerHTML=!am?'':two()&&sec===null?tx(has[0]):set.map((c,j)=>c&&c.s?'<div style="margin-bottom:5px"><b>'+(cmp==='mac'?lab[j]:DIR[j])+'</b> · '+tx(c)+'</div>':'').join('');
   all('[data-a]').forEach(b=>b.classList.toggle('on',b.dataset.a===am));
   $('cTgt').style.display=two()?'flex':'none';all('[data-t]').forEach(b=>b.classList.toggle('on',+b.dataset.t===tgt));
   all('[data-z]').forEach(b=>b.classList.toggle('on',+b.dataset.z?!!zm&&zm.lo===0&&zm.hi===+b.dataset.z:!zm));
@@ -1017,14 +1017,14 @@ function reportMain(R){
  function show(){
   table();
   $('cmp').style.display=cmp?'block':'none';$('one').style.display=cmp?'none':'block';
-  $('vOne').classList.toggle('on',!cmp);$('vCmp').classList.toggle('on',cmp);
+  $('vOne').classList.toggle('on',!cmp);$('vCmp').classList.toggle('on',cmp==='hva');$('vMac').classList.toggle('on',cmp==='mac');
   if(cmp)three();
   else if(shown!==sel){shown=sel;const c=C[sel];$('one').style.height='900px';$('one').srcdoc=c&&c.page?c.page:'<p style="color:#7F9DC8;font-family:sans-serif">'+name(sel)+' 저장된 스펙트럼 없음</p>';}
  }
  addEventListener('message',e=>{if(e.data&&e.data.h>200)$('one').style.height=e.data.h+'px';});
- $('t').onclick=e=>{const td=e.target.closest('td');if(!td)return;const g=base();sel=+td.dataset.i;if(base()!==g){cur=sec=null;tgt=1;}show();}; // 위치가 바뀌면 커서만 새로, 도구·확대는 유지
+ $('t').onclick=e=>{const td=e.target.closest('td');if(!td)return;const g=ids()[0];sel=+td.dataset.i;if(ids()[0]!==g){cur=sec=null;tgt=1;}show();}; // 비교 대상이 바뀌면 커서만 새로, 도구·확대는 유지
  all('[data-q]').forEach(b=>b.onclick=()=>{q=b.dataset.q;table();});
- $('vOne').onclick=()=>{cmp=false;show();};$('vCmp').onclick=()=>{cmp=true;show();};
+ $('vOne').onclick=()=>{cmp='';show();};$('vCmp').onclick=()=>{cmp='hva';show();};$('vMac').onclick=()=>{cmp='mac';show();};
  show();
 }
 function saveHtml(){
@@ -1415,10 +1415,12 @@ const CODE=['MO','MI','PI','PO','MS','PS'],POS=['Motor NDE','Motor DE','Pump DE'
 const DEV='VIB-MINI';
 const $=id=>document.getElementById(id);
 let M={name:'',q:'p',n:2,sel:0,c:Array(18).fill(null)},view=0,cur=null,G=null;
-try{const o=JSON.parse(localStorage.getItem(KEY));if(o&&o.c&&(o.c.length===12||o.c.length===18)){M=o;if(!LAY[M.n])M.n=2;while(M.c.length<18)M.c.push(null);}}catch(_){}
+// (v44) 표는 이 창이 열려 있는 동안만 보관: 새로고침·블루투스 재접속에는 남고, 창을 닫고 새로 접속하면 빈 표
+try{localStorage.removeItem(KEY);}catch(_){} // v43까지 폰에 계속 남던 표는 지운다
+try{const o=JSON.parse(sessionStorage.getItem(KEY));if(o&&o.c&&(o.c.length===12||o.c.length===18)){M=o;if(!LAY[M.n])M.n=2;while(M.c.length<18)M.c.push(null);}}catch(_){}
 const cols=()=>LAY[M.n],order=()=>cols().flatMap(p=>[p*3,p*3+1,p*3+2]); // 지금 보이는 위치, 입력 순서대로의 칸 번호
 if(!order().includes(M.sel))M.sel=0;
-const store=()=>{try{localStorage.setItem(KEY,JSON.stringify(M));return true;}catch(_){toast('저장 공간 부족: 화면을 닫으면 사라집니다');return false;}};
+const store=()=>{try{sessionStorage.setItem(KEY,JSON.stringify(M));return true;}catch(_){toast('저장 공간 부족: 새로고침하면 사라집니다');return false;}};
 const fresh=()=>last&&performance.now()-gT<2000; // 2초 넘게 새 값이 없으면 입력 막음
 const label=i=>CODE[Math.floor(i/3)]+DIR[i%3];
 const num=(i,q)=>M.c[i]?M.c[i][q].toFixed(Q[q][2]):'';
@@ -1504,7 +1506,7 @@ $('mtHtml').onclick=()=>{
   +'table{width:100%;border-collapse:collapse;table-layout:fixed;text-align:center;font-size:12px;color:var(--mu)}td,th{border:1px solid var(--ln);height:44px;padding:0}th:first-child{width:30px}td{font-size:17px;font-weight:bold;color:#fff}td small{display:block;font-size:10px;font-weight:normal;color:var(--mu)}td.sel{box-shadow:inset 0 0 0 2px var(--cy)}th.pos{background:rgba(127,180,255,.13)}.w6 th:first-child{width:24px}.w6 th.pos{font-size:14px}.w6 td{font-size:15px;letter-spacing:-.3px}td.hot{color:#FF9F1A}td.crit{color:#FF3B4E}iframe{width:100%;height:900px;border:0;display:block}#cmp canvas{height:130px;margin-bottom:6px}</style></head><body>'
   +'<h2>'+esc(M.name||'설비명 없음')+'</h2><div class="status">측정일시 '+time+' · '+DEV+'</div>'
   +'<div class="panel"><div class="zrow" style="margin:0 0 8px"><button data-q="r">Vel rms</button><button data-q="p">Vel Peak</button><button data-q="g">g Peak</button></div><table id="t"></table>'
-  +'<div class="zrow"><button id="vOne">1점 상세</button><button id="vCmp">H·V·A 비교</button></div></div>'
+  +'<div class="zrow"><button id="vOne">1점 상세</button><button id="vCmp">H·V·A 비교</button><button id="vMac">기기 비교</button></div></div>'
   +'<iframe id="one"></iframe><div id="cmp" class="panel" style="display:none"><h3 id="ct"></h3><div id="cv"></div>'
   +'<div class="zrow"><button data-z="0">전체</button><button data-z="500">500 Hz</button><button data-z="200">200 Hz</button><button id="cOut">확대 −</button><button id="cIn">확대 +</button></div>'
   +'<div class="zrow"><span>시작</span><input id="cLo" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off"><span>~ 끝</span><input id="cHi" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off"><span>Hz</span><button id="cAp" class="za">적용</button></div>'
