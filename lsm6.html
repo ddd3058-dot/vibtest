@@ -161,6 +161,18 @@ canvas{width:100%;display:block;background:linear-gradient(180deg,#050B1E,#03071
 .value .num.crit,.cv .cn.crit{color:#FF3B4E!important;text-shadow:0 0 12px rgba(255,59,78,.9)!important}
 .alarm{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:40;width:calc(100% - 20px);max-width:540px;padding:12px 14px;border:2px solid #FFB3B3;border-radius:4px;background:#C4122F;color:#fff;font:700 16px/1.35 var(--ui);text-align:center;box-shadow:0 0 22px rgba(255,40,70,.7);pointer-events:none;display:none}
 .alarm.show{display:block}
+/* (v42) 측정표 */
+#tabTable{display:none}
+#mtName{width:100%;height:42px;background:var(--scr);color:#fff;border:1px solid rgba(0,180,255,.4);border-radius:3px;padding:0 10px;font-size:16px}
+.mtNow{text-align:center;margin:10px 0 4px;font-size:13px;color:var(--mu)}
+.mtNow b{display:block;font-size:34px;color:#fff}
+#mtIn{width:100%;height:60px;font-size:18px;font-weight:bold;border:0;border-radius:4px;background:linear-gradient(90deg,var(--cy),var(--bl));color:#00122E;touch-action:manipulation}
+#mtTbl{width:100%;border-collapse:collapse;table-layout:fixed;text-align:center;font-size:12px;color:var(--mu)}
+#mtTbl th,#mtTbl td{border:1px solid rgba(0,180,255,.35);padding:0;height:44px}
+#mtTbl th:first-child{width:30px}
+#mtTbl td{font-size:17px;font-weight:bold;color:#fff}
+#mtTbl td.sel{background:rgba(0,240,255,.22);box-shadow:inset 0 0 0 2px var(--cy)}
+#mtTbl td.hot{color:#FF9F1A}#mtTbl td.crit{color:#FF3B4E}
 </style></head><body>
 <div id="toast" class="toast" role="status"></div>
 <div id="alarm" class="alarm" role="alert"></div>
@@ -169,6 +181,7 @@ canvas{width:100%;display:block;background:linear-gradient(180deg,#050B1E,#03071
  <button id="tabBtnVib" class="on" type="button" onclick="showTab('vib')">진동</button>
  <button id="tabBtnCmp" type="button" onclick="showTab('cmp')">비교</button>
  <button id="tabBtnTemp" type="button" onclick="showTab('temp')">온도</button>
+ <button id="tabBtnTable" type="button" onclick="showTab('table')">측정표</button>
 </div>
 <div id="tabVib">
 <div class="hd"><h2><span class="led"></span>LSM6 실시간 진동</h2><span id="tempBadge" style="display:none"></span><div class="status" id="measureState">측정 중</div></div>
@@ -238,6 +251,19 @@ canvas{width:100%;display:block;background:linear-gradient(180deg,#050B1E,#03071
   <div class="tempStatus" id="tempStatus">온도 센서 연결 대기 중</div>
  </div>
 </div>
+<div id="tabTable">
+ <div class="panel">
+  <input id="mtName" type="text" placeholder="설비명 (예: 급수펌프 A)" autocomplete="off">
+  <div class="mtNow"><span id="mtPos"></span><b id="mtLive">--</b></div>
+  <button id="mtIn" type="button">입력</button>
+ </div>
+ <div class="panel">
+  <div class="zrow" style="margin:0 0 8px"><button type="button" data-q="r">Vel rms</button><button type="button" data-q="p">Vel Peak</button><button type="button" data-q="g">g Peak</button></div>
+  <table id="mtTbl"></table>
+  <div class="zrow"><button id="mtDel" type="button">선택 칸 지우기</button><button id="mtClr" type="button">전체 지우기</button></div>
+  <div class="zrow"><button id="mtCopy" type="button">표 복사</button><button id="mtCsv" type="button">CSV 저장</button></div>
+ </div>
+</div>
 <script>
 // (v35) 캔버스 색(사이버펑크). 분석 화면이라 움직이는 효과(스윕·스캔라인)는 넣지 않는다
 const TH={grid:'rgba(0,170,255,.16)',axis:'#7FA3D6',title:'#CFE8FF',spec:'#00F0FF',specRGB:'0,200,255',saved:'#B48CFF',savedRGB:'180,140,255',
@@ -259,7 +285,7 @@ function specPath(ctx,a,k0,k1,xOf,yOf){
  flush();
 }
 function showTab(which){ // (v23) 진동/온도 탭 전환, (v27) 비교 탭 추가
- const T={vib:['tabVib','tabBtnVib'],cmp:['tabCmp','tabBtnCmp'],temp:['tabTemp','tabBtnTemp']};
+ const T={vib:['tabVib','tabBtnVib'],cmp:['tabCmp','tabBtnCmp'],temp:['tabTemp','tabBtnTemp'],table:['tabTable','tabBtnTable']};
  for(const k in T){document.getElementById(T[k][0]).style.display=k===which?'block':'none';document.getElementById(T[k][1]).classList.toggle('on',k===which);}
  cmpOn=which==='cmp';
  if(which==='vib'){redrawTrend();redrawSpec();drawWave();}
@@ -1368,4 +1394,61 @@ if(USE_BLE){
  document.getElementById('bBle').addEventListener('click',bleConnect);
  bleBtn(true);document.getElementById('status').textContent='[블루투스 연결]을 누르고 보드를 고르세요';
 }else connect();
+
+// ---- (v42) 측정표: motor-pump 12포인트. 번호 = 위치(열) x 3 + 방향(행) ----
+(()=>{
+const POS=['Motor NDE','Motor DE','Pump DE','Pump NDE'],DIR=['H','V','A'],Q={r:['Vel rms','mm/s',2],p:['Vel Peak','mm/s',2],g:['g Peak','g',3]},KEY='lsm6_table';
+const $=id=>document.getElementById(id);
+let M={name:'',q:'p',sel:0,c:Array(12).fill(null)};
+try{const o=JSON.parse(localStorage.getItem(KEY));if(o&&o.c&&o.c.length===12)M=o;}catch(_){}
+const store=()=>{try{localStorage.setItem(KEY,JSON.stringify(M));}catch(_){}};
+const fresh=()=>last&&performance.now()-gT<2000; // 2초 넘게 새 값이 없으면 입력 막음
+const label=i=>POS[Math.floor(i/3)]+' - '+DIR[i%3];
+const num=(i,q)=>M.c[i]?M.c[i][q].toFixed(Q[q][2]):'';
+function live(){
+ $('mtLive').textContent=fresh()?last[M.q].toFixed(Q[M.q][2]):'--';
+ $('mtPos').textContent=`${M.sel+1}번 ${label(M.sel)} · ${Q[M.q][0]} (${Q[M.q][1]})`;
+}
+function draw(){
+ let h='<tr><th></th>'+POS.map(p=>'<th>'+p.replace(' ','<br>')+'</th>').join('')+'</tr>';
+ DIR.forEach((d,r)=>{h+='<tr><th>'+d+'</th>'+POS.map((_,col)=>{const i=col*3+r,c=M.c[i];
+  return `<td data-i="${i}" class="${i===M.sel?'sel ':''}${c?lvCls(M.q,c[M.q]):''}">${num(i,M.q)||'·'}</td>`;}).join('')+'</tr>';});
+ $('mtTbl').innerHTML=h;
+ document.querySelectorAll('#tabTable [data-q]').forEach(b=>b.classList.toggle('on',b.dataset.q===M.q));
+ live();
+}
+const block=q=>[[`${Q[q][0]} (${Q[q][1]})`,...POS],...DIR.map((d,r)=>[d,...POS.map((_,col)=>num(col*3+r,q))])];
+function head(){
+ const t=M.c.filter(Boolean).map(c=>c.t),d=new Date(t.length?Math.min(...t):Date.now()),p=n=>String(n).padStart(2,'0');
+ return [['설비명',M.name],['측정일시',`${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`]];
+}
+$('mtName').value=M.name;
+$('mtName').oninput=e=>{M.name=e.target.value;store();};
+$('mtTbl').onclick=e=>{const td=e.target.closest('td');if(td){M.sel=+td.dataset.i;store();draw();}};
+document.querySelectorAll('#tabTable [data-q]').forEach(b=>b.onclick=()=>{M.q=b.dataset.q;store();draw();});
+$('mtIn').onclick=()=>{
+ if(!fresh()){toast('측정값이 없습니다. 연결을 확인하세요');return;}
+ const i=M.sel;M.c[i]={r:last.r,p:last.p,g:last.g,t:Date.now()};
+ let msg=`${label(i)} ${num(i,M.q)} 입력`;
+ let k=1;while(k<12&&M.c[(i+k)%12])k++;
+ if(k<12)M.sel=(i+k)%12;else msg+=' · 12포인트 완료';
+ store();draw();toast(msg);if(navigator.vibrate)navigator.vibrate(40);
+};
+$('mtDel').onclick=()=>{M.c[M.sel]=null;store();draw();};
+$('mtClr').onclick=()=>{if(confirm('표와 설비명을 모두 지울까요?')){M.name='';M.sel=0;M.c=Array(12).fill(null);$('mtName').value='';store();draw();}};
+$('mtCopy').onclick=async()=>{
+ const t=[...head(),...block(M.q)].map(r=>r.join('\t')).join('\n');
+ toast(await copyText(t)?`${Q[M.q][0]} 표 복사됨`:'복사 실패');
+};
+$('mtCsv').onclick=()=>{
+ const rows=[...head(),[],...block('r'),[],...block('p'),[],...block('g')];
+ const csv='\ufeff'+rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\r\n');
+ const a=document.createElement('a'),url=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
+ const safe=(M.name||'설비').replace(/[\\/:*?"<>|]/g,'_');
+ a.href=url;a.download=`${safe}_${head()[1][1].replace(/[: ]/g,'-')}.csv`;
+ document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),15000);
+};
+setInterval(()=>{if($('tabTable').style.display==='block')live();},250);
+draw();
+})();
 </script></body></html>
