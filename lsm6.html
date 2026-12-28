@@ -264,7 +264,7 @@ canvas{width:100%;display:block;background:linear-gradient(180deg,#050B1E,#03071
   <table id="mtTbl"></table>
   <div class="zrow"><button id="mtDel" type="button">선택 칸 지우기</button><button id="mtClr" type="button">전체 지우기</button></div>
   <div class="zrow"><button id="mtCopy" type="button">표 복사</button><button id="mtCsv" type="button">CSV 저장</button></div>
-  <div class="zrow"><button id="mtSpCsv" type="button">스펙트럼 CSV</button></div>
+  <div class="zrow"><button id="mtHtml" type="button">HTML 저장</button></div>
  </div>
  <div class="panel">
   <h3 id="mtSpT">스펙트럼</h3>
@@ -996,20 +996,9 @@ function savedMain(D){
 }
 let saveBusy=false;
 function saveMsg(t){const b=document.getElementById('bSave');b.textContent=t;setTimeout(()=>{b.innerHTML='화면<br>저장';},1800);} // 네 글자 버튼이라 결과도 짧게
-function saveHtml(){
- if(!last||!lastSpec){saveMsg('대기 중');return;}
- const d=new Date(),p2=n=>String(n).padStart(2,'0');
- const ymd=`${d.getFullYear()}${p2(d.getMonth()+1)}${p2(d.getDate())}`,hms=`${p2(d.getHours())}${p2(d.getMinutes())}${p2(d.getSeconds())}`;
- const tl=`${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())} ${p2(d.getHours())}:${p2(d.getMinutes())}:${p2(d.getSeconds())}`;
- const tag=mode==='rms'?'Vel-rms':mode==='pk'?'Vel-Peak':'g-Peak';
- const fmax=Math.round(odrCur/2.56);
- // (v23) 온도: 측정 중이면 화면에 보이는 보정 물체 온도·주변 온도·적용 방사율을 그대로 적는다(온도 상태는 바꾸지 않음)
- const tObj=document.getElementById('objectTemp').textContent, tAmb=Number.isFinite(lastAmbientC)?lastAmbientC.toFixed(1):'--.-';
- const tempLine=irOn?'온도: 보정 물체 '+tObj+' °C · 주변 '+tAmb+' °C · 방사율 '+appliedEmissivity.toFixed(2):'온도: 측정 안 함';
- const yMan={rms:yManual.rms,pk:yManual.pk,g:yManual.g};if(!yAuto)yMan[mode]=getManual();
- const D={v:2,mode:mode,fs:FS_HZ,df:DF,n:FFT_N,odr:odrCur,maxHz:maxHz,low:SPEC_LOW_CUT_HZ,time:tl,temp:tempLine,
-  nums:{r:last.r,p:last.p,g:last.g},zoom:zoom?{lo:zoom.lo,hi:zoom.hi}:null,cur:curIdx,y:{auto:yAuto,man:yMan},ana:{m:anaM,sec:secIdx},
-  raw:Array.from(lastSpec,v=>+v.toPrecision(5))};
+function vibPage(D){
+ const mode=D.mode,last=D.nums,FS_HZ=D.fs,DF=D.df,fmax=Math.round(D.odr/2.56),tl=D.time,tempLine=D.temp;
+ const tag=mode==='rms'?'Vel-rms':mode==='pk'?'Vel-Peak':'g-Peak',mlabel=()=>mode==='rms'?'Vel rms':mode==='pk'?'Vel Peak':'g Peak';
  const lab=(m,t,v,x)=>`<div class="value"><button type="button" class="lab${mode===m?' on':''}" data-m="${m}">${t}${x||''}</button><div class="num ${lvCls({rms:'r',pk:'p',g:'g'}[m],last[{rms:'r',pk:'p',g:'g'}[m]])}">${v}</div></div>`;
  const html='<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"><title>vib '+tl+' '+tag+'</title><style>'+SAVE_CSS+'</style></head><body>'
  +'<h2>진동 측정 저장</h2><div class="status">저장 시각 '+tl+'</div>'
@@ -1026,6 +1015,71 @@ function saveHtml(){
  +'<small>'+SPEC_LOW_CUT_HZ+'–'+SPEC_TOP_HZ+' Hz 표시 · 저장 순간의 값(이후 갱신 안 됨)<br>컴퓨터: ←/→ = 선 이동(Shift = 10칸) · Ctrl+클릭 = 두 번째 선 · Ctrl+←/→ = Sideband·Dual 전체 이동</small></div>'
  +'<script type="application/json" id="vibData">'+JSON.stringify(D).replace(/</g,'\\u003c')+'<\/script>'
  +'<script>const AK=('+anaKit.toString()+')();\n('+savedMain.toString()+')(JSON.parse(document.getElementById("vibData").textContent));<\/script></body></html>';
+ return html;
+}
+// 측정표 저장 파일 안에서 도는 코드(바깥 변수를 쓰지 않는다)
+function reportMain(C){
+ const $=id=>document.getElementById(id),CODE=['MO','MI','PI','PO'],DIR=['H','V','A'],name=i=>CODE[Math.floor(i/3)]+DIR[i%3];
+ let q='p',sel=Math.max(0,C.findIndex(c=>c&&c.page)),cmp=false,zoom=0,cur=null,shown=-1;
+ function table(){
+  let h='<tr><th></th>'+CODE.map(c=>'<th>'+c+'</th>').join('')+'</tr>';
+  DIR.forEach((d,r)=>{h+='<tr><th>'+d+'</th>'+CODE.map((_,col)=>{const i=col*3+r,c=C[i];
+   return '<td data-i="'+i+'" class="'+(i===sel?'sel ':'')+(c?c.lv[q]:'')+'"><small>'+name(i)+'</small>'+(c?c[q].toFixed(q==='g'?3:2):'·')+'</td>';}).join('')+'</tr>';});
+  $('t').innerHTML=h;
+  document.querySelectorAll('[data-q]').forEach(b=>b.classList.toggle('on',b.dataset.q===q));
+ }
+ function three(){
+  const b=sel-sel%3,set=[0,1,2].map(k=>C[b+k]),has=set.filter(c=>c&&c.s);
+  $('ct').textContent=CODE[b/3]+' H·V·A (속도 Peak mm/s, 같은 Y축)';
+  if(!has.length){$('cv').textContent='저장된 스펙트럼 없음';$('crd').textContent='';return;}
+  const df=has[0].df,n=has[0].s.length,k0=Math.ceil(10/df),k1=zoom?Math.min(n-1,Math.floor(zoom/df)):n-1;
+  let ym=0.01,pk=k0;has.forEach(c=>{for(let k=k0;k<=k1;k++)if(c.s[k]>ym){ym=c.s[k];pk=k;}});ym*=1.1;
+  if(cur===null||cur>k1||cur<k0)cur=pk;
+  $('cv').innerHTML=set.map((_,k)=>'<canvas></canvas>').join('');
+  $('cv').querySelectorAll('canvas').forEach((cv,j)=>{
+   const c=set[j],r=cv.getBoundingClientRect(),d=devicePixelRatio||1,w=r.width,h=r.height,L=34,x=cv.getContext('2d');
+   cv.width=w*d;cv.height=h*d;x.scale(d,d);x.font='10px Arial';
+   const X=k=>L+k/k1*(w-L-6),Y=v=>14+(1-v/ym)*(h-28);
+   x.fillStyle='#CFE8FF';x.fillText(name(b+j)+(c&&c.s?'':' (없음)'),L+4,11);
+   x.fillStyle='#7FA3D6';x.fillText(ym.toFixed(2),2,18);x.fillText('0',2,h-14);
+   for(let i=0;i<=4;i++)x.fillText(String(Math.round(k1*df*i/4)),Math.min(X(k1*i/4),w-26),h-3);
+   if(!c||!c.s)return;
+   x.strokeStyle='#00F0FF';x.beginPath();x.moveTo(X(k0),Y(c.s[k0]));for(let k=k0+1;k<=k1;k++)x.lineTo(X(k),Y(c.s[k]));x.stroke();
+   x.strokeStyle='#FF2E88';x.beginPath();x.moveTo(X(cur),14);x.lineTo(X(cur),h-14);x.stroke();
+   cv.onclick=e=>{const at=p=>Math.max(k0,Math.min(k1,Math.round((p-L)/(w-L-6)*k1))),px=e.clientX-cv.getBoundingClientRect().left;
+    let best=at(px-6),v=0;for(let k=at(px-6);k<=at(px+6);k++)has.forEach(o=>{if(o.s[k]>v){v=o.s[k];best=k;}});cur=best;three();};
+  });
+  $('crd').textContent=(cur*df).toFixed(2)+' Hz ('+Math.round(cur*df*60)+' CPM) · '+set.map((c,j)=>DIR[j]+' '+(c&&c.s?c.s[cur].toFixed(3):'--')).join(' · ')+' mm/s';
+ }
+ function show(){
+  table();
+  $('cmp').style.display=cmp?'block':'none';$('one').style.display=cmp?'none':'block';
+  $('vOne').classList.toggle('on',!cmp);$('vCmp').classList.toggle('on',cmp);
+  if(cmp)three();
+  else if(shown!==sel){shown=sel;const c=C[sel];$('one').style.height='900px';$('one').srcdoc=c&&c.page?c.page:'<p style="color:#7F9DC8;font-family:sans-serif">'+name(sel)+' 저장된 스펙트럼 없음</p>';}
+ }
+ addEventListener('message',e=>{if(e.data&&e.data.h>200)$('one').style.height=e.data.h+'px';});
+ $('t').onclick=e=>{const td=e.target.closest('td');if(td){sel=+td.dataset.i;cur=null;show();}};
+ document.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{q=b.dataset.q;table();});
+ document.querySelectorAll('[data-z]').forEach(b=>b.onclick=()=>{zoom=+b.dataset.z;three();});
+ $('vOne').onclick=()=>{cmp=false;show();};$('vCmp').onclick=()=>{cmp=true;cur=null;show();};
+ show();
+}
+function saveHtml(){
+ if(!last||!lastSpec){saveMsg('대기 중');return;}
+ const d=new Date(),p2=n=>String(n).padStart(2,'0');
+ const ymd=`${d.getFullYear()}${p2(d.getMonth()+1)}${p2(d.getDate())}`,hms=`${p2(d.getHours())}${p2(d.getMinutes())}${p2(d.getSeconds())}`;
+ const tl=`${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())} ${p2(d.getHours())}:${p2(d.getMinutes())}:${p2(d.getSeconds())}`;
+ const tag=mode==='rms'?'Vel-rms':mode==='pk'?'Vel-Peak':'g-Peak';
+ const fmax=Math.round(odrCur/2.56);
+ // (v23) 온도: 측정 중이면 화면에 보이는 보정 물체 온도·주변 온도·적용 방사율을 그대로 적는다(온도 상태는 바꾸지 않음)
+ const tObj=document.getElementById('objectTemp').textContent, tAmb=Number.isFinite(lastAmbientC)?lastAmbientC.toFixed(1):'--.-';
+ const tempLine=irOn?'온도: 보정 물체 '+tObj+' °C · 주변 '+tAmb+' °C · 방사율 '+appliedEmissivity.toFixed(2):'온도: 측정 안 함';
+ const yMan={rms:yManual.rms,pk:yManual.pk,g:yManual.g};if(!yAuto)yMan[mode]=getManual();
+ const D={v:2,mode:mode,fs:FS_HZ,df:DF,n:FFT_N,odr:odrCur,maxHz:maxHz,low:SPEC_LOW_CUT_HZ,time:tl,temp:tempLine,
+  nums:{r:last.r,p:last.p,g:last.g},zoom:zoom?{lo:zoom.lo,hi:zoom.hi}:null,cur:curIdx,y:{auto:yAuto,man:yMan},ana:{m:anaM,sec:secIdx},
+  raw:Array.from(lastSpec,v=>+v.toPrecision(5))};
+ const html=vibPage(D);
  try{
   const url=URL.createObjectURL(new Blob([html],{type:'text/html'}));
   const a=document.createElement('a');a.href=url;a.download=`vib_${ymd}_${hms}_${tag}.html`;
@@ -1463,12 +1517,34 @@ function save(rows,tag){
  a.href=url;a.download=`${safe}_${head()[1][1].replace(/[: ]/g,'-')}${tag}.csv`;
  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),15000);
 }
-$('mtSpCsv').onclick=()=>{
- const first=M.c.find(c=>c&&c.s);if(!first){toast('저장된 스펙트럼이 없습니다');return;}
- const ids=Array.from({length:12},(_,i)=>i),n=first.s.length;
- const rows=[...head(),['속도 Peak (mm/s)'],['Δf (Hz)',...ids.map(i=>M.c[i]&&M.c[i].s?M.c[i].df.toFixed(5):'')],['주파수 (Hz)',...ids.map(label)]];
- for(let k=0;k<n;k++)rows.push([(k*first.df).toFixed(3),...ids.map(i=>M.c[i]&&M.c[i].s?M.c[i].s[k]??'':'')]);
- save(rows,'_spectrum');
+$('mtHtml').onclick=()=>{
+ if(!M.c.some(c=>c&&c.s)){toast('저장된 스펙트럼이 없습니다');return;}
+ const time=head()[1][1];
+ const cells=M.c.map((c,i)=>{
+  if(!c)return null;
+  const o={r:c.r,p:c.p,g:c.g,lv:{r:lvCls('r',c.r),p:lvCls('p',c.p),g:lvCls('g',c.g)}};
+  if(!c.s)return o;
+  const k0=Math.ceil(10/c.df);let pk=k0;for(let k=k0;k<c.s.length;k++)if(c.s[k]>c.s[pk])pk=k;
+  const n=ODR_SPEC_N[c.odr],d=new Date(c.t);
+  o.s=c.s;o.df=c.df;
+  o.page=vibPage({v:2,mode:'pk',fs:c.df*n,df:c.df,n:n,odr:c.odr,maxHz:(c.s.length-1)*c.df,low:SPEC_LOW_CUT_HZ,time:d.toLocaleString('ko-KR'),temp:'',
+   nums:{r:c.r,p:c.p,g:c.g},zoom:null,cur:pk,y:{auto:true,man:{}},ana:{m:null,sec:null},raw:c.s})
+   .replace('<h2>진동 측정 저장</h2>','<h2>'+label(i)+' ('+POS[Math.floor(i/3)]+')</h2>')
+   .replace('</body></html>','<script>const up=()=>parent.postMessage({h:document.body.offsetHeight+40},"*");addEventListener("load",up);up();<\/script></body></html>');
+  return o;
+ });
+ const esc=t=>t.replace(/[&<>"]/g,x=>'&#'+x.charCodeAt(0)+';');
+ const html='<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(M.name||'설비')+' '+time+'</title><style>'+SAVE_CSS
+  +'table{width:100%;border-collapse:collapse;table-layout:fixed;text-align:center;font-size:12px;color:var(--mu)}td,th{border:1px solid var(--ln);height:44px;padding:0}th:first-child{width:30px}td{font-size:17px;font-weight:bold;color:#fff}td small{display:block;font-size:10px;font-weight:normal;color:var(--mu)}td.sel{box-shadow:inset 0 0 0 2px var(--cy)}td.hot{color:#FF9F1A}td.crit{color:#FF3B4E}iframe{width:100%;height:900px;border:0;display:block}#cmp canvas{height:130px;margin-bottom:6px}</style></head><body>'
+  +'<h2>'+esc(M.name||'설비명 없음')+'</h2><div class="status">측정일시 '+time+'</div>'
+  +'<div class="panel"><div class="zrow" style="margin:0 0 8px"><button data-q="r">Vel rms</button><button data-q="p">Vel Peak</button><button data-q="g">g Peak</button></div><table id="t"></table>'
+  +'<div class="zrow"><button id="vOne">1점 상세</button><button id="vCmp">H·V·A 비교</button></div></div>'
+  +'<iframe id="one"></iframe><div id="cmp" class="panel" style="display:none"><h3 id="ct"></h3><div class="zrow" style="margin:0 0 8px"><button data-z="0">전체</button><button data-z="500">500 Hz</button><button data-z="200">200 Hz</button></div><div id="cv"></div><div class="ard" id="crd"></div></div>'
+  +'<script type="application/json" id="d">'+JSON.stringify(cells).replace(/</g,'\\u003c')+'<\/script><script>('+reportMain.toString()+')(JSON.parse(document.getElementById("d").textContent));<\/script></body></html>';
+ const a=document.createElement('a'),url=URL.createObjectURL(new Blob([html],{type:'text/html'}));
+ a.href=url;a.download=(M.name||'설비').replace(/[\\/:*?"<>|]/g,'_')+'_'+time.replace(/[: ]/g,'-')+'_12pt.html';
+ document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),15000);
+ toast('HTML 저장됨');
 };
 // 선택한 칸의 스펙트럼. 10 Hz 미만은 표시하지 않음
 function drawSp(){
