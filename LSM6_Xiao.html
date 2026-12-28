@@ -136,11 +136,25 @@ canvas{width:100%;display:block;background:linear-gradient(180deg,#050B1E,#03071
 .values .value{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
 .toast{position:fixed;left:50%;top:16px;transform:translateX(-50%);z-index:50;padding:10px 18px;border:1px solid var(--cy);border-radius:4px;background:#081230;color:#fff;font:700 15px var(--ui);white-space:nowrap;box-shadow:0 0 18px rgba(0,200,255,.5);opacity:0;visibility:hidden;pointer-events:none;transition:opacity .15s,visibility .15s}
 .toast.show{opacity:1;visibility:visible}
-/* (v41) 기준 이상 = 주황·빨강 글씨, 가속도 알람 = 화면 아래 띠(두 탭 공통, 터치를 막지 않음) */
+/* (v41) 기준 이상 = 주황·빨강 글씨, 가속도 알람 = 화면 아래 띠(모든 탭 공통, 터치를 막지 않음) */
 .value .num.hot,.cv .cn.hot{color:#FF9F1A!important;text-shadow:0 0 10px rgba(255,159,26,.75)!important}
 .value .num.crit,.cv .cn.crit{color:#FF3B4E!important;text-shadow:0 0 12px rgba(255,59,78,.9)!important}
 .alarm{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:40;width:calc(100% - 20px);max-width:540px;padding:12px 14px;border:2px solid #FFB3B3;border-radius:4px;background:#C4122F;color:#fff;font:700 16px/1.35 var(--ui);text-align:center;box-shadow:0 0 22px rgba(255,40,70,.7);pointer-events:none;display:none}
 .alarm.show{display:block}
+/* (v42) 측정표 */
+#tabTable{display:none}
+#mtName{width:100%;height:42px;background:var(--scr);color:#fff;border:1px solid rgba(0,180,255,.4);border-radius:3px;padding:0 10px;font-size:16px}
+.mtNow{text-align:center;margin:10px 0 4px;font-size:13px;color:var(--mu)}
+.mtNow b{display:block;font-size:34px;color:#fff}
+#mtIn{width:100%;height:60px;font-size:18px;font-weight:bold;border:0;border-radius:4px;background:linear-gradient(90deg,var(--cy),var(--bl));color:#00122E;touch-action:manipulation}
+#mtTbl{width:100%;border-collapse:collapse;table-layout:fixed;text-align:center;font-size:12px;color:var(--mu)}
+#mtTbl th,#mtTbl td{border:1px solid rgba(0,180,255,.35);padding:0;height:44px}
+#mtTbl th:first-child{width:30px}
+#mtTbl td{font-size:17px;font-weight:bold;color:#fff}
+#mtTbl td.sel{background:rgba(0,240,255,.22);box-shadow:inset 0 0 0 2px var(--cy)}
+#mtTbl td small{display:block;font-size:10px;font-weight:normal;color:var(--mu)}
+#mtCv{height:190px}
+#mtTbl td.hot{color:#FF9F1A}#mtTbl td.crit{color:#FF3B4E}
 </style></head><body>
 <div id="toast" class="toast" role="status"></div>
 <div id="alarm" class="alarm" role="alert"></div>
@@ -148,6 +162,7 @@ canvas{width:100%;display:block;background:linear-gradient(180deg,#050B1E,#03071
 <div class="tabs">
  <button id="tabBtnVib" class="on" type="button" onclick="showTab('vib')">진동</button>
  <button id="tabBtnCmp" type="button" onclick="showTab('cmp')">비교</button>
+ <button id="tabBtnTable" type="button" onclick="showTab('table')">측정표</button>
 </div>
 <div id="tabVib">
 <div class="hd"><h2><span class="led"></span>MINI 실시간 진동</h2><div class="status" id="measureState">측정 중</div></div>
@@ -202,6 +217,25 @@ canvas{width:100%;display:block;background:linear-gradient(180deg,#050B1E,#03071
  <small>스펙트럼(또는 제목)을 터치하면 그쪽이 ◀▶ 대상(파란 테두리) · 커서 연동 = 두 커서가 같은 주파수 · 커서 각각 = 대상만 이동</small>
 </div>
 </div><!-- /tabCmp -->
+<div id="tabTable">
+ <div class="panel">
+  <input id="mtName" type="text" placeholder="설비명 (예: 급수펌프 A)" autocomplete="off">
+  <div class="mtNow"><span id="mtPos"></span><b id="mtLive">--</b></div>
+  <button id="mtIn" type="button">입력</button>
+ </div>
+ <div class="panel">
+  <div class="zrow" style="margin:0 0 8px"><button type="button" data-q="r">Vel rms</button><button type="button" data-q="p">Vel Peak</button><button type="button" data-q="g">g Peak</button></div>
+  <table id="mtTbl"></table>
+  <div class="zrow"><button id="mtDel" type="button">선택 칸 지우기</button><button id="mtClr" type="button">전체 지우기</button></div>
+  <div class="zrow"><button id="mtCopy" type="button">표 복사</button><button id="mtCsv" type="button">CSV 저장</button></div>
+  <div class="zrow"><button id="mtHtml" type="button">HTML 저장</button></div>
+ </div>
+ <div class="panel">
+  <h3 id="mtSpT">스펙트럼</h3>
+  <canvas id="mtCv" class="spec"></canvas>
+  <div class="cur"><button id="mtL" type="button">&#9664;</button><div class="rd" id="mtRd"></div><button id="mtR" type="button">&#9654;</button></div>
+ </div>
+</div>
 <script>
 // (v35) 캔버스 색(사이버펑크). 분석 화면이라 움직이는 효과(스윕·스캔라인)는 넣지 않는다
 const TH={grid:'rgba(0,170,255,.16)',axis:'#7FA3D6',title:'#CFE8FF',spec:'#00F0FF',specRGB:'0,200,255',saved:'#B48CFF',savedRGB:'180,140,255',
@@ -222,8 +256,8 @@ function specPath(ctx,a,k0,k1,xOf,yOf){
  for(let k=k0+1;k<=k1;k++){const c=Math.floor(xOf(k));if(c!==col){flush();col=c;mn=mx=k;}else{if(a[k]<a[mn])mn=k;if(a[k]>a[mx])mx=k;}}
  flush();
 }
-function showTab(which){ // 진동/비교 탭 전환
- const T={vib:['tabVib','tabBtnVib'],cmp:['tabCmp','tabBtnCmp']};
+function showTab(which){ // 진동/비교/측정표 탭 전환
+ const T={vib:['tabVib','tabBtnVib'],cmp:['tabCmp','tabBtnCmp'],table:['tabTable','tabBtnTable']};
  for(const k in T){document.getElementById(T[k][0]).style.display=k===which?'block':'none';document.getElementById(T[k][1]).classList.toggle('on',k===which);}
  cmpOn=which==='cmp';
  if(which==='vib'){redrawTrend();redrawSpec();drawWave();}
@@ -236,7 +270,7 @@ const TR_SPANS=[[30,'30초','-30 s'],[60,'1분','-1 min'],[180,'3분','-3 min'],
 let trSel=0;
 const trend=[[],[],[]], AX=['X','Y','Z'], CV=['cx','cy','cz'];
 let maxHz=SPEC_MAX_HZ;
-let lastSpec=null, lastTrendAt=0, mode='pk', last=null; // (v27) 시작 모드 Vel Peak
+let lastSpec=null, lastTrendAt=0, mode='pk', last=null, mtSpecAt=0, mtSpecOdr=0; // (v27) 시작 모드 Vel Peak
 let DF=FS_HZ/FFT_N;
 let odrCur=ODR_HZ, odrBusy=false, odrSeenBusy=false; // (v17) 현재 ODR(보드가 O 메시지로 알림). (v22) odrSeenBusy: 블루투스 모드에서 변경 중 표시를 본 뒤 완료되면 새 값 적용
 let SPEC_TOP_HZ=Math.round(Math.min(maxHz,FS_HZ/2)); // 표시 상한(문구용)
@@ -574,7 +608,7 @@ function setOdr(h){
 function handleMsg(data){
   if(typeof data!=='string'){
    if(data.byteLength<WF_FRAME_MAX){wfPush(data);return;} // 짧은 바이너리 = 파형 프레임(약 0.8 KB), 8 KB급 = 스펙트럼
-   lastSpec=Array.from(new Float32Array(data));redrawSpec();if(cmpOn)cmpDraw();
+   lastSpec=Array.from(new Float32Array(data));mtSpecAt=performance.now();mtSpecOdr=odrCur;redrawSpec();if(cmpOn)cmpDraw();
    document.getElementById('specInfo').textContent=`갱신 ${new Date().toLocaleTimeString()} · Δf ${DF.toFixed(2)} Hz · ${SPEC_LOW_CUT_HZ}–${SPEC_TOP_HZ} Hz`;
    return;
   }
@@ -591,7 +625,7 @@ function handleMsg(data){
    redrawNums();redrawTrend();if(cmpOn)cmpNums();
    document.getElementById('status').textContent=`연결됨 · FIFO overflow 표시 ${p[4]} · 센서 재초기화 ${p[5]} · 수신간격 최대 ${Math.round(Math.max(gMax,gShown))} ms · 1초 초과 ${gSlow}회`;
   }else if(s.startsWith('S,')){
-   const p=s.split(',');lastSpec=p.slice(2).map(Number);redrawSpec();if(cmpOn)cmpDraw();
+   const p=s.split(',');lastSpec=p.slice(2).map(Number);mtSpecAt=performance.now();mtSpecOdr=odrCur;redrawSpec();if(cmpOn)cmpDraw();
    document.getElementById('specInfo').textContent=`갱신 ${new Date().toLocaleTimeString()} · Δf ${DF.toFixed(2)} Hz · ${SPEC_LOW_CUT_HZ}–${SPEC_TOP_HZ} Hz`;
   }else if(s.startsWith('O,')){
    const p=s.split(','),h=+p[1],b=p[2]==='1',f=+p[3],sn=+p[4];
@@ -856,17 +890,9 @@ function savedMain(D){
 }
 let saveBusy=false;
 function saveMsg(t){const b=document.getElementById('bSave');b.textContent=t;setTimeout(()=>{b.innerHTML='화면<br>저장';},1800);} // 네 글자 버튼이라 결과도 짧게
-function saveHtml(){
- if(!last||!lastSpec){saveMsg('대기 중');return;}
- const d=new Date(),p2=n=>String(n).padStart(2,'0');
- const ymd=`${d.getFullYear()}${p2(d.getMonth()+1)}${p2(d.getDate())}`,hms=`${p2(d.getHours())}${p2(d.getMinutes())}${p2(d.getSeconds())}`;
- const tl=`${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())} ${p2(d.getHours())}:${p2(d.getMinutes())}:${p2(d.getSeconds())}`;
- const tag=mode==='rms'?'Vel-rms':mode==='pk'?'Vel-Peak':'g-Peak';
- const fmax=Math.round(odrCur/2.56);
- const yMan={rms:yManual.rms,pk:yManual.pk,g:yManual.g};if(!yAuto)yMan[mode]=getManual();
- const D={v:2,mode:mode,fs:FS_HZ,df:DF,n:FFT_N,odr:odrCur,maxHz:maxHz,low:SPEC_LOW_CUT_HZ,time:tl,dev:'VIB-MINI',
-  nums:{r:last.r,p:last.p,g:last.g},zoom:zoom?{lo:zoom.lo,hi:zoom.hi}:null,cur:curIdx,y:{auto:yAuto,man:yMan},ana:{m:anaM,sec:secIdx},
-  raw:Array.from(lastSpec,v=>+v.toPrecision(5))};
+function vibPage(D){
+ const mode=D.mode,last=D.nums,FS_HZ=D.fs,DF=D.df,fmax=Math.round(D.odr/2.56),tl=D.time;
+ const tag=mode==='rms'?'Vel-rms':mode==='pk'?'Vel-Peak':'g-Peak',mlabel=()=>mode==='rms'?'Vel rms':mode==='pk'?'Vel Peak':'g Peak';
  const lab=(m,t,v,x)=>`<div class="value"><button type="button" class="lab${mode===m?' on':''}" data-m="${m}">${t}${x||''}</button><div class="num ${lvCls({rms:'r',pk:'p',g:'g'}[m],last[{rms:'r',pk:'p',g:'g'}[m]])}">${v}</div></div>`;
  const html='<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"><title>vib '+tl+' '+tag+'</title><style>'+SAVE_CSS+'</style></head><body>'
  +'<h2>진동 측정 저장 (VIB-MINI)</h2><div class="status">저장 시각 '+tl+'</div>'
@@ -882,6 +908,67 @@ function saveHtml(){
  +'<small>'+SPEC_LOW_CUT_HZ+'–'+SPEC_TOP_HZ+' Hz 표시 · 저장 순간의 값(이후 갱신 안 됨)<br>컴퓨터: ←/→ = 선 이동(Shift = 10칸) · Ctrl+클릭 = 두 번째 선 · Ctrl+←/→ = Sideband·Dual 전체 이동</small></div>'
  +'<script type="application/json" id="vibData">'+JSON.stringify(D).replace(/</g,'\\u003c')+'<\/script>'
  +'<script>const AK=('+anaKit.toString()+')();\n('+savedMain.toString()+')(JSON.parse(document.getElementById("vibData").textContent));<\/script></body></html>';
+ return html;
+}
+// 측정표 저장 파일 안에서 도는 코드(바깥 변수를 쓰지 않는다)
+function reportMain(C){
+ const $=id=>document.getElementById(id),CODE=['MO','MI','PI','PO'],DIR=['H','V','A'],name=i=>CODE[Math.floor(i/3)]+DIR[i%3];
+ let q='p',sel=Math.max(0,C.findIndex(c=>c&&c.page)),cmp=false,zoom=0,cur=null,shown=-1;
+ function table(){
+  let h='<tr><th></th>'+CODE.map(c=>'<th>'+c+'</th>').join('')+'</tr>';
+  DIR.forEach((d,r)=>{h+='<tr><th>'+d+'</th>'+CODE.map((_,col)=>{const i=col*3+r,c=C[i];
+   return '<td data-i="'+i+'" class="'+(i===sel?'sel ':'')+(c?c.lv[q]:'')+'"><small>'+name(i)+'</small>'+(c?c[q].toFixed(q==='g'?3:2):'·')+'</td>';}).join('')+'</tr>';});
+  $('t').innerHTML=h;
+  document.querySelectorAll('[data-q]').forEach(b=>b.classList.toggle('on',b.dataset.q===q));
+ }
+ function three(){
+  const b=sel-sel%3,set=[0,1,2].map(k=>C[b+k]),has=set.filter(c=>c&&c.s);
+  $('ct').textContent=CODE[b/3]+' H·V·A (속도 Peak mm/s, 같은 Y축)';
+  if(!has.length){$('cv').textContent='저장된 스펙트럼 없음';$('crd').textContent='';return;}
+  const df=has[0].df,n=has[0].s.length,k0=Math.ceil(10/df),k1=zoom?Math.min(n-1,Math.floor(zoom/df)):n-1;
+  let ym=0.01,pk=k0;has.forEach(c=>{for(let k=k0;k<=k1;k++)if(c.s[k]>ym){ym=c.s[k];pk=k;}});ym*=1.1;
+  if(cur===null||cur>k1||cur<k0)cur=pk;
+  $('cv').innerHTML=set.map((_,k)=>'<canvas></canvas>').join('');
+  $('cv').querySelectorAll('canvas').forEach((cv,j)=>{
+   const c=set[j],r=cv.getBoundingClientRect(),d=devicePixelRatio||1,w=r.width,h=r.height,L=34,x=cv.getContext('2d');
+   cv.width=w*d;cv.height=h*d;x.scale(d,d);x.font='10px Arial';
+   const X=k=>L+k/k1*(w-L-6),Y=v=>14+(1-v/ym)*(h-28);
+   x.fillStyle='#CFE8FF';x.fillText(name(b+j)+(c&&c.s?'':' (없음)'),L+4,11);
+   x.fillStyle='#7FA3D6';x.fillText(ym.toFixed(2),2,18);x.fillText('0',2,h-14);
+   for(let i=0;i<=4;i++)x.fillText(String(Math.round(k1*df*i/4)),Math.min(X(k1*i/4),w-26),h-3);
+   if(!c||!c.s)return;
+   x.strokeStyle='#00F0FF';x.beginPath();x.moveTo(X(k0),Y(c.s[k0]));for(let k=k0+1;k<=k1;k++)x.lineTo(X(k),Y(c.s[k]));x.stroke();
+   x.strokeStyle='#FF2E88';x.beginPath();x.moveTo(X(cur),14);x.lineTo(X(cur),h-14);x.stroke();
+   cv.onclick=e=>{const at=p=>Math.max(k0,Math.min(k1,Math.round((p-L)/(w-L-6)*k1))),px=e.clientX-cv.getBoundingClientRect().left;
+    let best=at(px-6),v=0;for(let k=at(px-6);k<=at(px+6);k++)has.forEach(o=>{if(o.s[k]>v){v=o.s[k];best=k;}});cur=best;three();};
+  });
+  $('crd').textContent=(cur*df).toFixed(2)+' Hz ('+Math.round(cur*df*60)+' CPM) · '+set.map((c,j)=>DIR[j]+' '+(c&&c.s?c.s[cur].toFixed(3):'--')).join(' · ')+' mm/s';
+ }
+ function show(){
+  table();
+  $('cmp').style.display=cmp?'block':'none';$('one').style.display=cmp?'none':'block';
+  $('vOne').classList.toggle('on',!cmp);$('vCmp').classList.toggle('on',cmp);
+  if(cmp)three();
+  else if(shown!==sel){shown=sel;const c=C[sel];$('one').style.height='900px';$('one').srcdoc=c&&c.page?c.page:'<p style="color:#7F9DC8;font-family:sans-serif">'+name(sel)+' 저장된 스펙트럼 없음</p>';}
+ }
+ addEventListener('message',e=>{if(e.data&&e.data.h>200)$('one').style.height=e.data.h+'px';});
+ $('t').onclick=e=>{const td=e.target.closest('td');if(td){sel=+td.dataset.i;cur=null;show();}};
+ document.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{q=b.dataset.q;table();});
+ document.querySelectorAll('[data-z]').forEach(b=>b.onclick=()=>{zoom=+b.dataset.z;three();});
+ $('vOne').onclick=()=>{cmp=false;show();};$('vCmp').onclick=()=>{cmp=true;cur=null;show();};
+ show();
+}
+function saveHtml(){
+ if(!last||!lastSpec){saveMsg('대기 중');return;}
+ const d=new Date(),p2=n=>String(n).padStart(2,'0');
+ const ymd=`${d.getFullYear()}${p2(d.getMonth()+1)}${p2(d.getDate())}`,hms=`${p2(d.getHours())}${p2(d.getMinutes())}${p2(d.getSeconds())}`;
+ const tl=`${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())} ${p2(d.getHours())}:${p2(d.getMinutes())}:${p2(d.getSeconds())}`;
+ const tag=mode==='rms'?'Vel-rms':mode==='pk'?'Vel-Peak':'g-Peak';
+ const yMan={rms:yManual.rms,pk:yManual.pk,g:yManual.g};if(!yAuto)yMan[mode]=getManual();
+ const D={v:2,mode:mode,fs:FS_HZ,df:DF,n:FFT_N,odr:odrCur,maxHz:maxHz,low:SPEC_LOW_CUT_HZ,time:tl,dev:'VIB-MINI',
+  nums:{r:last.r,p:last.p,g:last.g},zoom:zoom?{lo:zoom.lo,hi:zoom.hi}:null,cur:curIdx,y:{auto:yAuto,man:yMan},ana:{m:anaM,sec:secIdx},
+  raw:Array.from(lastSpec,v=>+v.toPrecision(5))};
+ const html=vibPage(D);
  try{
   const url=URL.createObjectURL(new Blob([html],{type:'text/html'}));
   const a=document.createElement('a');a.href=url;a.download=`vib_${ymd}_${hms}_${tag}.html`;
@@ -1250,4 +1337,130 @@ async function bleConnect(){
 showOdr();updZoomUI();cmpInit();anaUI();
 document.getElementById('bBle').addEventListener('click',bleConnect);
 bleBtn(true);
+
+// ---- (v42) 측정표: motor-pump 12포인트. 번호 = 위치(열) x 3 + 방향(행) ----
+(()=>{
+const CODE=['MO','MI','PI','PO'],POS=['Motor NDE','Motor DE','Pump DE','Pump NDE'],DIR=['H','V','A'],Q={r:['Vel rms','mm/s',2],p:['Vel Peak','mm/s',2],g:['g Peak','g',3]},KEY='mini_table'; // 저장 이름은 페이지마다 다르게(같은 주소에 올려도 표가 섞이지 않음)
+const DEV='VIB-MINI';
+const $=id=>document.getElementById(id);
+let M={name:'',q:'p',sel:0,c:Array(12).fill(null)},view=0,cur=null,G=null;
+try{const o=JSON.parse(localStorage.getItem(KEY));if(o&&o.c&&o.c.length===12)M=o;}catch(_){}
+const store=()=>{try{localStorage.setItem(KEY,JSON.stringify(M));return true;}catch(_){toast('저장 공간 부족: 화면을 닫으면 사라집니다');return false;}};
+const fresh=()=>last&&performance.now()-gT<2000; // 2초 넘게 새 값이 없으면 입력 막음
+const label=i=>CODE[Math.floor(i/3)]+DIR[i%3];
+const num=(i,q)=>M.c[i]?M.c[i][q].toFixed(Q[q][2]):'';
+function live(){
+ $('mtLive').textContent=fresh()?last[M.q].toFixed(Q[M.q][2]):'--';
+ $('mtPos').textContent=`${M.sel+1}번 ${label(M.sel)} (${POS[Math.floor(M.sel/3)]}) · ${Q[M.q][0]} (${Q[M.q][1]})`;
+}
+function draw(){
+ let h='<tr><th></th>'+POS.map((p,k)=>'<th>'+CODE[k]+'<br>'+p+'</th>').join('')+'</tr>';
+ DIR.forEach((d,r)=>{h+='<tr><th>'+d+'</th>'+POS.map((_,col)=>{const i=col*3+r,c=M.c[i];
+  return `<td data-i="${i}" class="${i===M.sel?'sel ':''}${c?lvCls(M.q,c[M.q]):''}"><small>${label(i)}</small>${num(i,M.q)||'·'}</td>`;}).join('')+'</tr>';});
+ $('mtTbl').innerHTML=h;
+ document.querySelectorAll('#tabTable [data-q]').forEach(b=>b.classList.toggle('on',b.dataset.q===M.q));
+ live();drawSp();
+}
+const block=q=>[[`${Q[q][0]} (${Q[q][1]})`,...POS],...DIR.map((d,r)=>[d,...POS.map((_,col)=>num(col*3+r,q))])];
+function head(){
+ const t=M.c.filter(Boolean).map(c=>c.t),d=new Date(t.length?Math.min(...t):Date.now()),p=n=>String(n).padStart(2,'0');
+ return [['설비명',M.name],['측정일시',`${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`]];
+}
+$('mtName').value=M.name;
+$('mtName').oninput=e=>{M.name=e.target.value;store();};
+$('mtTbl').onclick=e=>{const td=e.target.closest('td');if(td){M.sel=view=+td.dataset.i;cur=null;store();draw();}};
+document.querySelectorAll('#tabTable [data-q]').forEach(b=>b.onclick=()=>{M.q=b.dataset.q;store();draw();});
+$('mtIn').onclick=()=>{
+ if(!fresh()){toast('측정값이 없습니다. 연결을 확인하세요');return;}
+ if(odrBusy||!lastSpec||performance.now()-mtSpecAt>3000){toast('스펙트럼 대기 중. 잠시 후 입력하세요');return;}
+ const i=M.sel,other=M.c.find((c,k)=>k!==i&&c&&c.s);
+ if(other&&other.odr!==mtSpecOdr){toast(`Fmax ${Math.round(other.odr/2.56)} Hz 설정으로 맞춘 뒤 입력하세요`);return;}
+ M.c[i]={r:last.r,p:last.p,g:last.g,t:Date.now(),s:lastSpec.map(v=>+v.toPrecision(4)),df:DF,odr:mtSpecOdr};view=i;cur=null;
+ let msg=`${label(i)} ${num(i,M.q)} 입력`;
+ let k=1;while(k<12&&M.c[(i+k)%12])k++;
+ if(k<12)M.sel=(i+k)%12;else msg+=' · 12포인트 완료';
+ store();draw();toast(msg);if(navigator.vibrate)navigator.vibrate(40);
+};
+$('mtDel').onclick=()=>{M.c[M.sel]=null;store();draw();};
+$('mtClr').onclick=()=>{if(confirm('표와 설비명을 모두 지울까요?')){M.name='';M.sel=0;M.c=Array(12).fill(null);$('mtName').value='';store();draw();}};
+$('mtCopy').onclick=async()=>{
+ const t=[...head(),...block(M.q)].map(r=>r.join('\t')).join('\n');
+ toast(await copyText(t)?`${Q[M.q][0]} 표 복사됨`:'복사 실패');
+};
+$('mtCsv').onclick=()=>{
+ const names=Array.from({length:12},(_,i)=>label(i));
+ const rows=[...head(),[],['항목',...names],...Object.keys(Q).map(q=>[`${Q[q][0]} (${Q[q][1]})`,...names.map((_,i)=>num(i,q))])];
+ save(rows,'');
+};
+function save(rows,tag){
+ const csv='\ufeff'+rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\r\n');
+ const a=document.createElement('a'),url=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
+ const safe=(M.name||'설비').replace(/[\\/:*?"<>|]/g,'_');
+ a.href=url;a.download=`${safe}_${head()[1][1].replace(/[: ]/g,'-')}${tag}.csv`;
+ document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),15000);
+}
+$('mtHtml').onclick=()=>{
+ if(!M.c.some(c=>c&&c.s)){toast('저장된 스펙트럼이 없습니다');return;}
+ const time=head()[1][1];
+ const cells=M.c.map((c,i)=>{
+  if(!c)return null;
+  const o={r:c.r,p:c.p,g:c.g,lv:{r:lvCls('r',c.r),p:lvCls('p',c.p),g:lvCls('g',c.g)}};
+  if(!c.s)return o;
+  const k0=Math.ceil(10/c.df);let pk=k0;for(let k=k0;k<c.s.length;k++)if(c.s[k]>c.s[pk])pk=k;
+  const n=ODR_SPEC_N[c.odr],d=new Date(c.t);
+  o.s=c.s;o.df=c.df;
+  o.page=vibPage({v:2,mode:'pk',fs:c.df*n,df:c.df,n:n,odr:c.odr,maxHz:(c.s.length-1)*c.df,low:SPEC_LOW_CUT_HZ,time:d.toLocaleString('ko-KR'),temp:'',
+   nums:{r:c.r,p:c.p,g:c.g},zoom:null,cur:pk,y:{auto:true,man:{}},ana:{m:null,sec:null},raw:c.s})
+   .replace('<h2>진동 측정 저장 ('+DEV+')</h2>','<h2>'+label(i)+' ('+POS[Math.floor(i/3)]+')</h2>')
+   .replace('</body></html>','<script>const up=()=>parent.postMessage({h:document.body.offsetHeight+40},"*");addEventListener("load",up);up();<\/script></body></html>');
+  return o;
+ });
+ const esc=t=>t.replace(/[&<>"]/g,x=>'&#'+x.charCodeAt(0)+';');
+ const html='<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(M.name||'설비')+' '+time+'</title><style>'+SAVE_CSS
+  +'table{width:100%;border-collapse:collapse;table-layout:fixed;text-align:center;font-size:12px;color:var(--mu)}td,th{border:1px solid var(--ln);height:44px;padding:0}th:first-child{width:30px}td{font-size:17px;font-weight:bold;color:#fff}td small{display:block;font-size:10px;font-weight:normal;color:var(--mu)}td.sel{box-shadow:inset 0 0 0 2px var(--cy)}td.hot{color:#FF9F1A}td.crit{color:#FF3B4E}iframe{width:100%;height:900px;border:0;display:block}#cmp canvas{height:130px;margin-bottom:6px}</style></head><body>'
+  +'<h2>'+esc(M.name||'설비명 없음')+'</h2><div class="status">측정일시 '+time+' · '+DEV+'</div>'
+  +'<div class="panel"><div class="zrow" style="margin:0 0 8px"><button data-q="r">Vel rms</button><button data-q="p">Vel Peak</button><button data-q="g">g Peak</button></div><table id="t"></table>'
+  +'<div class="zrow"><button id="vOne">1점 상세</button><button id="vCmp">H·V·A 비교</button></div></div>'
+  +'<iframe id="one"></iframe><div id="cmp" class="panel" style="display:none"><h3 id="ct"></h3><div class="zrow" style="margin:0 0 8px"><button data-z="0">전체</button><button data-z="500">500 Hz</button><button data-z="200">200 Hz</button></div><div id="cv"></div><div class="ard" id="crd"></div></div>'
+  +'<script type="application/json" id="d">'+JSON.stringify(cells).replace(/</g,'\\u003c')+'<\/script><script>('+reportMain.toString()+')(JSON.parse(document.getElementById("d").textContent));<\/script></body></html>';
+ const a=document.createElement('a'),url=URL.createObjectURL(new Blob([html],{type:'text/html'}));
+ a.href=url;a.download=(M.name||'설비').replace(/[\\/:*?"<>|]/g,'_')+'_'+time.replace(/[: ]/g,'-')+'_12pt.html';
+ document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),15000);
+ toast('HTML 저장됨');
+};
+// 선택한 칸의 스펙트럼. 10 Hz 미만은 표시하지 않음
+function drawSp(){
+ const c=M.c[view],cv=$('mtCv');
+ $('mtSpT').textContent=`${label(view)} 스펙트럼 (속도 Peak, mm/s)`;
+ if($('tabTable').style.display!=='block')return;
+ G=sizeCanvas(cv);const {ctx,w,h}=G;ctx.clearRect(0,0,w,h);
+ if(!c||!c.s){$('mtRd').textContent='저장된 스펙트럼 없음';return;}
+ const n=c.s.length,k0=Math.ceil(10/c.df),L=34,R=6,T=8,B=16;
+ let pk=k0;for(let k=k0;k<n;k++)if(c.s[k]>c.s[pk])pk=k;
+ if(cur===null||cur>=n)cur=pk;
+ const ym=c.s[pk]*1.15||1,xOf=k=>L+k/(n-1)*(w-L-R),yOf=v=>T+(1-v/ym)*(h-T-B);
+ ctx.fillStyle=TH.axis;ctx.font='10px Arial';ctx.strokeStyle=TH.grid;
+ for(let j=0;j<=4;j++){
+  const y=yOf(ym*j/4),x=L+j/4*(w-L-R);
+  ctx.beginPath();ctx.moveTo(L,y);ctx.lineTo(w-R,y);ctx.moveTo(x,T);ctx.lineTo(x,h-B);ctx.stroke();
+  ctx.textAlign='right';ctx.fillText((ym*j/4).toFixed(2),L-3,y+3);
+  ctx.textAlign=j===0?'left':j===4?'right':'center';ctx.fillText(Math.round((n-1)*c.df*j/4),x,h-4);
+ }
+ ctx.beginPath();specPath(ctx,c.s,k0,n-1,xOf,yOf);neon(ctx,TH.spec,null,0,0,0,0,1.2);
+ ctx.strokeStyle=TH.cur;ctx.beginPath();ctx.moveTo(xOf(cur),T);ctx.lineTo(xOf(cur),h-B);ctx.stroke();
+ const f=cur*c.df;
+ $('mtRd').textContent=`${f.toFixed(2)} Hz (${Math.round(f*60)} CPM) · ${c.s[cur].toFixed(3)} mm/s`;
+ G.pick=px=>{ // 터치한 곳 ±6 px 안의 가장 큰 선
+  const at=x=>Math.min(n-1,Math.max(k0,Math.round((x-L)/(w-L-R)*(n-1))));
+  let best=at(px-6);for(let k=best;k<=at(px+6);k++)if(c.s[k]>c.s[best])best=k;
+  cur=best;drawSp();
+ };
+}
+$('mtCv').onclick=e=>{if(G&&G.pick)G.pick(e.clientX-$('mtCv').getBoundingClientRect().left);};
+const step=d=>{const c=M.c[view];if(c&&c.s&&cur!==null){cur=Math.min(c.s.length-1,Math.max(Math.ceil(10/c.df),cur+d));drawSp();}};
+$('mtL').onclick=()=>step(-1);$('mtR').onclick=()=>step(1);
+$('tabBtnTable').addEventListener('click',drawSp);
+setInterval(()=>{if($('tabTable').style.display==='block')live();},250);
+draw();
+})();
 </script></body></html>
