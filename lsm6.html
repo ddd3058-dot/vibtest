@@ -408,6 +408,7 @@ function anaUI(){
  document.getElementById('aBox').style.display=anaOpen?'block':'none';
  const t=document.getElementById('aTog');
  t.textContent=(anaM&&!anaOpen?AK.NAME[anaM]:'분석 도구')+(anaOpen?' ▾':' ▸');t.classList.toggle('on',!!anaM);
+ updCurRead();
 }
 function anaRead(){
  const el=document.getElementById('aRead');
@@ -560,7 +561,8 @@ function drawSpectrum(a){
 function updCurRead(){
  const el=document.getElementById('curRead');
  if(curIdx===null||!specDrawn){el.textContent='스펙트럼을 터치하세요';return;}
- el.textContent=curIdx<specGeom.kCut?`${(curIdx*DF).toFixed(2)} Hz | -- (${SPEC_LOW_CUT_HZ} Hz 이하 제외)`:`${(curIdx*DF).toFixed(2)} Hz | ${mlabel()} ${specDrawn[curIdx].toFixed(mode==='g'?4:3)} ${munit()}`;
+ const s2=AK.two(anaM)&&anaTgt===2&&secIdx!==null,k=s2?secIdx:curIdx,f=(s2?'기준 2 · ':'')+(k*DF).toFixed(2)+' Hz | '; // (v45) 화살표로 움직이는 선
+ el.textContent=f+(k<specGeom.kCut||k>=specDrawn.length?`-- (${SPEC_LOW_CUT_HZ} Hz 이하 제외)`:`${mlabel()} ${specDrawn[k].toFixed(mode==='g'?4:3)} ${munit()}`);
 }
 // ---- (v41) 기준값: 숫자를 바꾸려면 아래 세 줄만 고친다. Peak 기준은 rms x 루트2로 자동 계산 ----
 const RMS_WARN=5.1, RMS_CRIT=8.5; // Vel rms(mm/s): 주황, 빨강 (ISO 10816-7 Category II, 200 kW 이하의 B/C, C/D 경계)
@@ -944,7 +946,7 @@ function savedMain(D){
   ard.textContent=AK.text(am,cur,sec,a,df,kc,isG?4:3,isG?'g':'mm/s',tgt);
   if(cur!==null){const cx=L+pw*(cur-vA)/vN;ctx.save();ctx.strokeStyle='#FF2E88';ctx.shadowColor='#FF2E88';ctx.shadowBlur=6;ctx.globalAlpha=0.9;ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(cx,T);ctx.lineTo(cx,T+ph);ctx.stroke();ctx.restore();}
   if(cur===null)rd.textContent='스펙트럼을 터치하세요';
-  else rd.textContent=cur<kc?(cur*df).toFixed(2)+' Hz | -- ('+low+' Hz 이하 제외)':(cur*df).toFixed(2)+' Hz | '+LB[m]+' '+a[cur].toFixed(isG?4:3)+' '+(isG?'g':'mm/s');
+  else{const s2=AK.two(am)&&tgt===2&&sec!==null,k=s2?sec:cur;rd.textContent=(s2?'기준 2 · ':'')+(k*df).toFixed(2)+' Hz | '+(k<kc||k>=a.length?'-- ('+low+' Hz 이하 제외)':LB[m]+' '+a[k].toFixed(isG?4:3)+' '+(isG?'g':'mm/s'));} // (v45) 화살표로 움직이는 선
  }
  function setX(x,ctrl){
   if(!geom)return;const k=Math.max(geom.vA,Math.min(geom.vB,geom.vA+Math.round((x-geom.L)/geom.pw*(geom.vB-geom.vA))));
@@ -1050,21 +1052,25 @@ function reportMain(R){
   const {id,lab,set,has,df,kc,max,vA,vB,ks}=G,vN=Math.max(1,vB-vA),sp=(vB-vA)*df,f=v=>sp>=50?String(Math.round(v)):v.toFixed(sp>=5?1:2);
   let ym=0.01,pk=ks;has.forEach(c=>{for(let k=ks;k<=vB;k++)if(c.s[k]>ym){ym=c.s[k];pk=k;}});ym*=1.1;
   if(cur===null)cur=pk;cur=Math.max(ks,Math.min(vB,cur));
-  if(all('#cv canvas').length!==set.length){$('cv').innerHTML=set.map(()=>'<canvas></canvas>').join('');all('#cv canvas').forEach(cv=>{if(set.length>3)cv.style.height='100px';touch(cv);});}
+  if(all('#cv canvas').length!==set.length){$('cv').innerHTML=set.map(()=>'<canvas></canvas>').join('');all('#cv canvas').forEach((cv,j)=>{if(set.length>3)cv.style.height='100px';touch(cv,j);});}
   all('#cv canvas').forEach((cv,j)=>{
-   const c=set[j],r=cv.getBoundingClientRect(),d=devicePixelRatio||1,w=r.width,h=r.height,L=34,T=14,ph=h-28,x=cv.getContext('2d');
+   const c=set[j],r=cv.getBoundingClientRect(),d=devicePixelRatio||1,w=r.width,h=r.height,L=34,T=18,ph=h-32,x=cv.getContext('2d');
    cv.width=w*d;cv.height=h*d;x.scale(d,d);x.font='10px Arial';
    const pw=w-L-6,X=k=>L+(k-vA)/vN*pw,Y=v=>T+(1-v/ym)*ph;G.L=L;G.pw=pw;
-   x.fillStyle='#CFE8FF';x.fillText(lab[j]+(c?'':C[id[j]]&&C[id[j]].s?' (Fmax가 달라 비교 불가)':' (없음)'),L+4,11);
-   x.fillStyle='#7FA3D6';x.fillText(ym.toFixed(2),2,18);x.fillText('0',2,h-14);
+   x.fillStyle='#CFE8FF';x.fillText(lab[j]+(c?'':C[id[j]]&&C[id[j]].s?' (Fmax가 달라 비교 불가)':' (없음)'),L+4,12);
+   x.fillStyle='#7FA3D6';x.fillText(ym.toFixed(2),2,T+4);x.fillText('0',2,h-14);
    for(let i=0;i<=4;i++){const t=f((vA+vN*i/4)*df);x.fillText(t,Math.min(X(vA+vN*i/4),w-x.measureText(t).width-2),h-3);}
    if(!c||!c.s)return;
    x.save();x.beginPath();x.rect(L,T-1,pw,ph+2);x.clip();
    x.strokeStyle='#00F0FF';x.beginPath();x.moveTo(X(ks),Y(c.s[ks]));for(let k=ks+1;k<=vB;k++)x.lineTo(X(k),Y(c.s[k]));x.stroke();x.restore();
    if(am)AK.draw(x,AK.lines(am,cur*df,sec===null?null:sec*df),v=>X(v/df),vA*df,vB*df,T,ph);
    x.strokeStyle='#FF2E88';x.beginPath();x.moveTo(X(cur),T);x.lineTo(X(cur),h-14);x.stroke();
+   let rx=w-6;x.textAlign='right';x.font='bold 12px Arial'; // (v45) 선 위치의 실제 값(±1빈 최대 아님), 글자색 = 선 색
+   (two()&&sec!==null?[[sec,AK.COL[am]],[cur,'#FF7DB5']]:[[cur,'#FF7DB5']]).forEach(([k,col])=>{const t=(k*df).toFixed(2)+' Hz  '+(k>=kc&&k<c.s.length?c.s[k].toFixed(3):'--');x.fillStyle=col;x.fillText(t,rx,12);rx-=x.measureText(t).width+12;});
+   x.textAlign='left';
   });
-  $('crd').innerHTML=(cur*df).toFixed(2)+' Hz ('+Math.round(cur*df*60)+' CPM)<br>'+set.map((c,j)=>'<span style="font-size:inherit;color:inherit;white-space:nowrap">'+(cmp==='mac'?lab[j]:DIR[j])+' '+(c?c.s[cur].toFixed(3):'--')+'</span>').join(' · ')+' mm/s';
+  const on2=two()&&sec!==null,mv=on2&&tgt===2?sec:cur; // (v45) 가운데 칸 = 지금 움직이는 선
+  $('crd').innerHTML='<b>'+(mv*df).toFixed(2)+' Hz</b>'+Math.round(mv*df*60)+' CPM'+(on2?' · 간격 '+(Math.abs(sec-cur)*df).toFixed(2)+' Hz':'');
   const tx=c=>AK.text(am,cur,sec,c.s,df,kc,3,'mm/s',tgt);
   $('cAn').innerHTML=!am?'':two()&&sec===null?tx(has[0]):set.map((c,j)=>c&&c.s?'<div style="margin-bottom:5px"><b>'+(cmp==='mac'?lab[j]:DIR[j])+'</b> · '+tx(c)+'</div>':'').join('');
   all('[data-a]').forEach(b=>b.classList.toggle('on',b.dataset.a===am));
@@ -1085,16 +1091,17 @@ function reportMain(R){
   const s=two()&&tgt===2,o=s?(sec===null?cur:sec):cur,k=Math.max(G.ks,Math.min(G.vB,o+n));
   if(k===(s?sec:cur))return false;if(s)sec=k;else cur=k;three();return true;
  }
- function touch(cv){ // 누르면 ±6 px 안의 가장 큰 선, 끌면 손가락 위치
+ function touch(cv,j){ // (v45) 누르면 그 그래프의 ±4 px 안 피크, 끌면 손가락 위치(±1 px)
   let x0=null,drag=false;
+  const near=(p,r)=>{const a=(G.set[j]||G.has[0]).s;let best=at(p-r);for(let k=best;k<=at(p+r);k++)if(a[k]>a[best])best=k;return best;};
   const px=e=>e.clientX-cv.getBoundingClientRect().left,at=p=>Math.max(G.ks,Math.min(G.vB,Math.round(G.vA+(p-G.L)/G.pw*(G.vB-G.vA))));
   cv.addEventListener('pointerdown',e=>{
    if(!G||e.pointerType==='mouse'&&e.button!==0)return;
    x0=px(e);drag=false;try{cv.setPointerCapture(e.pointerId);}catch(_){}
    if((e.ctrlKey||e.metaKey)&&two())tgt=2;
-   let best=at(x0-6),v=-1;for(let k=at(x0-6);k<=at(x0+6);k++)G.has.forEach(o=>{if(o.s[k]>v){v=o.s[k];best=k;}});put(best);
+   put(near(x0,4));
   });
-  cv.addEventListener('pointermove',e=>{if(x0===null)return;const p=px(e);if(!drag&&Math.abs(p-x0)<=6)return;drag=true;put(at(p));});
+  cv.addEventListener('pointermove',e=>{if(x0===null)return;const p=px(e);if(!drag&&Math.abs(p-x0)<=6)return;drag=true;put(near(p,1));});
   const end=()=>{x0=null;if(auto){auto=false;if(two()&&sec===null){tgt=2;three();}}};
   ['pointerup','pointercancel','lostpointercapture'].forEach(t=>cv.addEventListener(t,end));
   cv.addEventListener('contextmenu',e=>e.preventDefault());
@@ -1621,16 +1628,16 @@ $('mtHtml').onclick=()=>{
  });
  const esc=t=>t.replace(/[&<>"]/g,x=>'&#'+x.charCodeAt(0)+';');
  const html='<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(M.name||'설비')+' '+time+'</title><style>'+SAVE_CSS
-  +'table{width:100%;border-collapse:collapse;table-layout:fixed;text-align:center;font-size:12px;color:var(--mu)}td,th{border:1px solid var(--ln);height:44px;padding:0}th:first-child{width:30px}td{font-size:17px;font-weight:bold;color:#fff}td small{display:block;font-size:10px;font-weight:normal;color:var(--mu)}td.sel{box-shadow:inset 0 0 0 2px var(--cy)}th.pos{background:rgba(127,180,255,.13)}.w6 th:first-child{width:24px}.w6 th.pos{font-size:14px}.w6 td{font-size:15px;letter-spacing:-.3px}td.hot{color:#FF9F1A}td.crit{color:#FF3B4E}iframe{width:100%;height:900px;border:0;display:block}#cmp canvas{height:130px;margin-bottom:6px}</style></head><body>'
+  +'table{width:100%;border-collapse:collapse;table-layout:fixed;text-align:center;font-size:12px;color:var(--mu)}td,th{border:1px solid var(--ln);height:44px;padding:0}th:first-child{width:30px}td{font-size:17px;font-weight:bold;color:#fff}td small{display:block;font-size:10px;font-weight:normal;color:var(--mu)}td.sel{box-shadow:inset 0 0 0 2px var(--cy)}th.pos{background:rgba(127,180,255,.13)}.w6 th:first-child{width:24px}.w6 th.pos{font-size:14px}.w6 td{font-size:15px;letter-spacing:-.3px}td.hot{color:#FF9F1A}td.crit{color:#FF3B4E}iframe{width:100%;height:900px;border:0;display:block}#cmp canvas{height:130px;margin-bottom:6px}#cBar{position:sticky;bottom:0;z-index:5;margin:7px -10px 0;padding:1px 10px 7px;background:#0A1430;border-top:1px solid var(--ln)}#crd b{display:block;font-size:16px;color:#fff}</style></head><body>'
   +'<h2>'+esc(M.name||'설비명 없음')+'</h2><div class="status">측정일시 '+time+'</div>'
   +'<div class="panel"><div class="zrow" style="margin:0 0 8px"><button data-q="r">Vel rms</button><button data-q="p">Vel Peak</button><button data-q="g">g Peak</button></div><table id="t"></table>'
   +'<div class="zrow"><button id="vOne">1점 상세</button><button id="vCmp">H·V·A 비교</button><button id="vMac">기기 비교</button></div></div>'
   +'<iframe id="one"></iframe><div id="cmp" class="panel" style="display:none"><h3 id="ct"></h3><div id="cv"></div>'
   +'<div class="zrow"><button data-z="0">전체</button><button data-z="500">500 Hz</button><button data-z="200">200 Hz</button><button id="cOut">확대 −</button><button id="cIn">확대 +</button></div>'
   +'<div class="zrow"><span>시작</span><input id="cLo" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off"><span>~ 끝</span><input id="cHi" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off"><span>Hz</span><button id="cAp" class="za">적용</button></div>'
-  +'<div class="cur"><button id="cL">&#9664;</button><div class="rd" id="crd"></div><button id="cR">&#9654;</button></div>'
+  +'<div id="cBar"><div class="zrow atgt" id="cTgt" style="display:none"><span>대상</span><button data-t="1">기준 1</button><button data-t="2">기준 2</button><button data-t="3">같이</button></div>'
+  +'<div class="cur"><button id="cL">&#9664;</button><div class="rd" id="crd"></div><button id="cR">&#9654;</button></div></div>'
   +'<div class="zrow atools"><button data-a="harm">Harmonic</button><button data-a="side">Sideband</button><button data-a="dual">Dual Peak</button><button data-a="clr">초기화</button></div>'
-  +'<div class="zrow atgt" id="cTgt" style="display:none"><span>대상</span><button data-t="1">기준 1</button><button data-t="2">기준 2</button><button data-t="3">같이</button></div>'
   +'<div class="ard" id="cAn"></div></div>'
   +'<script type="application/json" id="d">'+JSON.stringify({k:cols().map(k=>CODE[k]),c:cells}).replace(/</g,'\\u003c')+'<\/script><script>const AK=('+anaKit.toString()+')();\n('+reportMain.toString()+')(JSON.parse(document.getElementById("d").textContent));<\/script></body></html>';
  const a=document.createElement('a'),url=URL.createObjectURL(new Blob([html],{type:'text/html'}));
