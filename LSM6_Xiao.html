@@ -145,9 +145,10 @@ canvas{width:100%;display:block;background:linear-gradient(180deg,#050B1E,#03071
 #tabTable{display:none}
 /* (v47) 설비명·특기사항 나란히, need = 설비명 없이 저장하려 할 때 */
 .mtHead{display:flex;gap:8px}.mtHead label{flex:1;min-width:0;font-size:12px;color:var(--mu)}
-#mtName.need{border-color:#FF3B4E;outline:2px solid #FF3B4E;outline-offset:0}
+#mtName{text-transform:uppercase}#mtName.need{border-color:#FF3B4E;outline:2px solid #FF3B4E;outline-offset:0}
 #mtName,#mtNote{display:block;margin-top:4px;width:100%;height:42px;background:var(--scr);color:#fff;border:1px solid rgba(0,180,255,.4);border-radius:3px;padding:0 10px;font-size:16px}
 .mtNow{text-align:center;margin:10px 0 4px;font-size:13px;color:var(--mu)}
+#mtPos{color:#FFF2A8} /* (v49) 연한 노랑 */
 .mtNow b{display:block;font-size:34px;color:#fff}
 #mtIn{width:100%;height:60px;font-size:18px;font-weight:bold;border:0;border-radius:4px;background:linear-gradient(90deg,var(--cy),var(--bl));color:#00122E;touch-action:manipulation}
 #mtTbl{width:100%;border-collapse:collapse;table-layout:fixed;text-align:center;font-size:12px;color:var(--mu)}
@@ -225,7 +226,7 @@ canvas{width:100%;display:block;background:linear-gradient(180deg,#050B1E,#03071
 </div><!-- /tabCmp -->
 <div id="tabTable">
  <div class="panel">
-  <div class="mtHead"><label>설비명<input id="mtName" type="text" placeholder="예: 급수펌프 A" autocomplete="off"></label><label>특기사항<input id="mtNote" type="text" value="N" autocomplete="off"></label></div>
+  <div class="mtHead"><label>설비명<input id="mtName" type="text" placeholder="예: PUMP A" autocomplete="off" autocapitalize="characters"></label><label>특기사항<input id="mtNote" type="text" value="N" autocomplete="off"></label></div>
   <div class="zrow"><button type="button" data-n="1">1M · 6점</button><button type="button" data-n="2">2M · 12점</button><button type="button" data-n="3">3M · 18점</button></div>
   <div class="mtNow"><span id="mtPos"></span><b id="mtLive">--</b></div>
   <button id="mtIn" type="button">입력</button>
@@ -234,8 +235,7 @@ canvas{width:100%;display:block;background:linear-gradient(180deg,#050B1E,#03071
   <div class="zrow" style="margin:0 0 8px"><button type="button" data-q="r">Vel rms</button><button type="button" data-q="p">Vel Peak</button><button type="button" data-q="g">g Peak</button></div>
   <table id="mtTbl"></table>
   <div class="zrow"><button id="mtDel" type="button">선택 칸 지우기</button><button id="mtClr" type="button">전체 지우기</button></div>
-  <div class="zrow"><button id="mtCopy" type="button">표 복사</button><button id="mtCsv" type="button">CSV 저장</button></div>
-  <div class="zrow"><button id="mtHtml" type="button">HTML 저장</button></div>
+  <div class="zrow"><button id="mtCsv" type="button">CSV 저장</button><button id="mtHtml" type="button">Spectrum 저장</button></div>
  </div>
  <div class="panel">
   <h3 id="mtSpT">스펙트럼</h3>
@@ -1454,9 +1454,8 @@ function draw(){
  document.querySelectorAll('#tabTable [data-q]').forEach(b=>b.classList.toggle('on',b.dataset.q===M.q));
  live();drawSp();
 }
-const block=q=>[[`${Q[q][0]} (${Q[q][1]})`,...cols().map(k=>CODE[k]+' '+POS[k])],...DIR.map((d,r)=>[d,...cols().map(col=>num(col*3+r,q))])];
 const note=()=>(M.note||'').trim()||'N'; // (v47) 특기사항: 비우면 N(일반 측정)
-function named(){ // (v47) 설비명이 없으면 저장·복사를 막고 설비명 칸으로 보낸다
+function named(){ // (v47) 설비명이 없으면 저장을 막고 설비명 칸으로 보낸다
  if(M.name.trim())return true;
  alert('설비명을 입력하세요.\n설비명이 없으면 저장할 수 없습니다.');
  $('mtName').classList.add('need');$('mtName').focus();return false;
@@ -1465,8 +1464,9 @@ function head(){
  const t=order().map(i=>M.c[i]).filter(Boolean).map(c=>c.t),d=new Date(t.length?Math.min(...t):Date.now()),p=n=>String(n).padStart(2,'0');
  return [['설비명',M.name],['측정일시',`${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`],['특기사항',note()]];
 }
-$('mtName').value=M.name;
-$('mtName').oninput=e=>{M.name=e.target.value;if(M.name.trim())e.target.classList.remove('need');store();};
+$('mtName').value=M.name=M.name.toUpperCase();
+$('mtName').oninput=e=>{M.name=e.target.value.toUpperCase();if(M.name.trim())e.target.classList.remove('need');store();};
+$('mtName').onblur=e=>{e.target.value=M.name;}; // (v48) 설비명은 대문자. 입력 중에는 화면만 대문자로 보이고(한글 자판 꼬임 방지) 값은 M.name에 대문자로 보관
 $('mtNote').value=note();
 $('mtNote').oninput=e=>{M.note=e.target.value;store();};
 $('mtNote').onfocus=e=>{if(note()==='N')e.target.select();}; // N이면 바로 덮어쓰게
@@ -1494,11 +1494,6 @@ $('mtIn').onclick=()=>{
 };
 $('mtDel').onclick=()=>{M.c[M.sel]=null;store();draw();};
 $('mtClr').onclick=()=>{const hid=M.c.filter((c,i)=>c&&!order().includes(i)).length;if(confirm('표·설비명·특기사항을 모두 지울까요?'+(hid?`\n(지금 숨겨진 값 ${hid}개도 지워집니다)`:''))){M.name='';M.note=$('mtNote').value='N';M.sel=view=0;cur=null;M.c=Array(18).fill(null);$('mtName').value='';store();draw();}};
-$('mtCopy').onclick=async()=>{
- if(!named())return;
- const t=[...head(),...block(M.q)].map(r=>r.join('\t')).join('\n');
- toast(await copyText(t)?`${Q[M.q][0]} 표 복사됨`:'복사 실패');
-};
 $('mtCsv').onclick=()=>{
  if(!named())return;
  const od=order(),names=od.map(label);
@@ -1548,7 +1543,7 @@ $('mtHtml').onclick=()=>{
  const a=document.createElement('a'),url=URL.createObjectURL(new Blob([html],{type:'text/html'}));
  a.href=url;a.download=(M.name||'설비').replace(/[\\/:*?"<>|]/g,'_')+'_'+time.replace(/[: ]/g,'-')+'_'+od.length+'pt.html';
  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),15000);
- toast('HTML 저장됨');
+ toast('Spectrum 저장됨');
 };
 // 선택한 칸의 스펙트럼. 10 Hz 미만은 표시하지 않음
 function drawSp(){
