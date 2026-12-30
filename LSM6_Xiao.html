@@ -143,7 +143,10 @@ canvas{width:100%;display:block;background:linear-gradient(180deg,#050B1E,#03071
 .alarm.show{display:block}
 /* (v42) 측정표 */
 #tabTable{display:none}
-#mtName{width:100%;height:42px;background:var(--scr);color:#fff;border:1px solid rgba(0,180,255,.4);border-radius:3px;padding:0 10px;font-size:16px}
+/* (v47) 설비명·특기사항 나란히, need = 설비명 없이 저장하려 할 때 */
+.mtHead{display:flex;gap:8px}.mtHead label{flex:1;min-width:0;font-size:12px;color:var(--mu)}
+#mtName.need{border-color:#FF3B4E;outline:2px solid #FF3B4E;outline-offset:0}
+#mtName,#mtNote{display:block;margin-top:4px;width:100%;height:42px;background:var(--scr);color:#fff;border:1px solid rgba(0,180,255,.4);border-radius:3px;padding:0 10px;font-size:16px}
 .mtNow{text-align:center;margin:10px 0 4px;font-size:13px;color:var(--mu)}
 .mtNow b{display:block;font-size:34px;color:#fff}
 #mtIn{width:100%;height:60px;font-size:18px;font-weight:bold;border:0;border-radius:4px;background:linear-gradient(90deg,var(--cy),var(--bl));color:#00122E;touch-action:manipulation}
@@ -222,7 +225,7 @@ canvas{width:100%;display:block;background:linear-gradient(180deg,#050B1E,#03071
 </div><!-- /tabCmp -->
 <div id="tabTable">
  <div class="panel">
-  <input id="mtName" type="text" placeholder="설비명 (예: 급수펌프 A)" autocomplete="off">
+  <div class="mtHead"><label>설비명<input id="mtName" type="text" placeholder="예: 급수펌프 A" autocomplete="off"></label><label>특기사항<input id="mtNote" type="text" value="N" autocomplete="off"></label></div>
   <div class="zrow"><button type="button" data-n="1">1M · 6점</button><button type="button" data-n="2">2M · 12점</button><button type="button" data-n="3">3M · 18점</button></div>
   <div class="mtNow"><span id="mtPos"></span><b id="mtLive">--</b></div>
   <button id="mtIn" type="button">입력</button>
@@ -678,10 +681,12 @@ function updYUI(shown){
   inp.blur();redrawSpec();
  });
 })();
-function setCursorFromX(x,ctrl){
+// (v46) 누르면 ±4 px 안의 피크, 6 px 넘게 끌면 손가락 위치(±1 px). 10 Hz 미만은 제외. 진동·비교 탭과 저장 파일 모두 같은 규칙
+function setCursorFromX(x,ctrl,r){
  if(!specGeom||!lastSpec)return;
  const g=specGeom;
- const k=Math.max(g.vA,Math.min(g.vB,g.vA+Math.round((x-g.L)/g.pw*(g.vB-g.vA)))); // (v24) 보이는 범위 기준
+ const at=p=>Math.max(Math.min(g.vB,Math.max(g.vA,g.kCut)),Math.min(g.vB,g.vA+Math.round((p-g.L)/g.pw*(g.vB-g.vA)))); // (v24) 보이는 범위 기준
+ let k=at(x-r);for(let i=k;i<=at(x+r);i++)if(specDrawn[i]>specDrawn[k])k=i;
  if(ctrl&&AK.two(anaM)&&curIdx!==null&&anaTgt!==2){anaTgt=2;anaUI();} // (v29) Ctrl(⌘)+클릭 = 두 번째 선(파이썬 V6과 같음)
  if(anaBothOn()){anaShiftTo(k);return;}
  if(anaSecOn())secIdx=k; // (v28) 기준 2 = 두 번째 선
@@ -701,15 +706,15 @@ function moveCursor(n){
  curIdx=nk;redrawSpec();return true;
 }
 (function(){
- const c=document.getElementById('spec');let drag=false,ctrl=false;
+ const c=document.getElementById('spec');let drag=false,ctrl=false,x0=0,mv=false;
  const xOf=e=>e.clientX-c.getBoundingClientRect().left;
  c.addEventListener('pointerdown',e=>{
   if(e.pointerType==='mouse'&&e.button!==0)return;
   drag=true;ctrl=e.ctrlKey||e.metaKey;try{c.setPointerCapture(e.pointerId);}catch(_){}
-  setCursorFromX(xOf(e),ctrl);
+  x0=xOf(e);mv=false;setCursorFromX(x0,ctrl,4);
  });
  c.addEventListener('contextmenu',e=>e.preventDefault()); // 맥 Ctrl+클릭 메뉴 막기
- c.addEventListener('pointermove',e=>{if(drag)setCursorFromX(xOf(e),ctrl);});
+ c.addEventListener('pointermove',e=>{if(!drag)return;const x=xOf(e);if(!mv&&Math.abs(x-x0)<=6)return;mv=true;setCursorFromX(x,ctrl,1);});
  const end=()=>{drag=false;if(anaAuto){anaAuto=false;if(AK.two(anaM)&&secIdx===null&&curIdx!==null){anaTgt=2;anaUI();anaRead();}}};
  c.addEventListener('pointerup',end);c.addEventListener('pointercancel',end);c.addEventListener('lostpointercapture',end);
 })();
@@ -842,8 +847,9 @@ function savedMain(D){
   if(cur===null)rd.textContent='스펙트럼을 터치하세요';
   else{const s2=AK.two(am)&&tgt===2&&sec!==null,k=s2?sec:cur;rd.textContent=(s2?'기준 2 · ':'')+(k*df).toFixed(2)+' Hz | '+(k<kc||k>=a.length?'-- ('+low+' Hz 이하 제외)':LB[m]+' '+a[k].toFixed(isG?4:3)+' '+(isG?'g':'mm/s'));} // (v45) 화살표로 움직이는 선
  }
- function setX(x,ctrl){
-  if(!geom)return;const k=Math.max(geom.vA,Math.min(geom.vB,geom.vA+Math.round((x-geom.L)/geom.pw*(geom.vB-geom.vA))));
+ function setX(x,ctrl,r){ // (v46) ±r px 안의 피크
+  if(!geom)return;const at=p=>Math.max(Math.min(geom.vB,Math.max(geom.vA,kc)),Math.min(geom.vB,geom.vA+Math.round((p-geom.L)/geom.pw*(geom.vB-geom.vA))));
+  let k=at(x-r);for(let i=k;i<=at(x+r);i++)if(a[i]>a[k])k=i;
   if(ctrl&&AK.two(am)&&cur!==null&&tgt!==2){tgt=2;aui();} // Ctrl(⌘)+클릭 = 두 번째 선
   if(bothOn()){shiftTo(k);return;}
   if(secOn())sec=k;else{cur=k;if(AK.two(am)&&sec===null)auto=true;}
@@ -871,10 +877,10 @@ function savedMain(D){
  document.getElementById('zApply').addEventListener('click',zap);
  ['zLo','zHi'].forEach(function(id){document.getElementById(id).addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();zap();}});});
  conv();mui();zui();
- let drag=false,ctl=false;const xOf=e=>e.clientX-c.getBoundingClientRect().left;
- c.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button!==0)return;drag=true;ctl=e.ctrlKey||e.metaKey;try{c.setPointerCapture(e.pointerId);}catch(_){}setX(xOf(e),ctl);});
+ let drag=false,ctl=false,x0=0,mv=false;const xOf=e=>e.clientX-c.getBoundingClientRect().left;
+ c.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button!==0)return;drag=true;ctl=e.ctrlKey||e.metaKey;try{c.setPointerCapture(e.pointerId);}catch(_){}x0=xOf(e);mv=false;setX(x0,ctl,4);});
  c.addEventListener('contextmenu',e=>e.preventDefault());
- c.addEventListener('pointermove',e=>{if(drag)setX(xOf(e),ctl);});
+ c.addEventListener('pointermove',e=>{if(!drag)return;const x=xOf(e);if(!mv&&Math.abs(x-x0)<=6)return;mv=true;setX(x,ctl,1);});
  document.addEventListener('keydown',e=>{ // ←/→ = 선택된 선 1빈, Shift = 10빈
   if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;
   const t=e.target;if(t&&t.tagName==='INPUT')return;if(e.altKey)return;
@@ -1161,11 +1167,13 @@ function cmpPanel(p,M,a,q,max){
   ctx.save();ctx.strokeStyle=TH.cur;ctx.shadowColor=TH.cur;ctx.shadowBlur=6;ctx.globalAlpha=0.9;ctx.lineWidth=C.act===p?1.8:1.2;ctx.beginPath();ctx.moveTo(cx,T);ctx.lineTo(cx,T+ph);ctx.stroke();ctx.restore();
  }
 }
+const cmpSec=()=>AK.two(C.am)&&C.tgt===2&&C.secHz!==null; // (v46) 화살표가 두 번째 선을 움직이는 중
+function cmpK(p,M){if(!cmpSec())return C.cur[p];const k=Math.round(C.secHz/M.df);return k>=0&&k<=M.mi?k:null;} // 숫자 칸에 쓸 빈 = 지금 움직이는 선
 function cmpRdText(p,M,a){
  if(!M)return '';
- const k=C.cur[p],o=p==='A'?'B':'A';
- if(k===null)return (C.link&&C.cur[o]!==null)?'— 이 주파수는 데이터 범위 밖':'스펙트럼을 터치하세요';
- const f=(k*M.df).toFixed(2)+' Hz';
+ const s2=cmpSec(),k=cmpK(p,M),o=p==='A'?'B':'A';
+ if(k===null)return (s2||(C.link&&C.cur[o]!==null))?'— 이 주파수는 데이터 범위 밖':'스펙트럼을 터치하세요';
+ const f=(s2?'기준 2 · ':'')+(k*M.df).toFixed(2)+' Hz';
  if(k<M.kc)return f+' | -- ('+SPEC_LOW_CUT_HZ+' Hz 이하 제외)';
  return f+' | '+mlabel()+' '+a[k].toFixed(mode==='g'?4:3)+' '+munit();
 }
@@ -1185,8 +1193,8 @@ function cmpDraw(){
  document.getElementById('cRdA').textContent=cmpRdText('A',P.A,S.A);
  document.getElementById('cRdB').textContent=cmpRdText('B',P.B,S.B);
  let t;
- const ka=C.cur.A,kb=C.cur.B;
- if(C.link&&P.A&&P.B&&ka!==null&&kb!==null&&ka>=P.A.kc&&kb>=P.B.kc){
+ const ka=P.A?cmpK('A',P.A):null,kb=P.B?cmpK('B',P.B):null;
+ if((C.link||cmpSec())&&P.A&&P.B&&ka!==null&&kb!==null&&ka>=P.A.kc&&kb>=P.B.kc){
   const va=S.A[ka],vb=S.B[kb],d=vb-va,dec=mode==='g'?4:3;
   t=`현재 − 저장 ${d>=0?'+':''}${d.toFixed(dec)} ${munit()}`+(va>0?` (×${(vb/va).toFixed(2)})`:'');
  }else t=(C.link?'커서 연동':'커서 각각')+' · ◀▶ 대상: '+(C.act==='A'?'저장':'현재');
@@ -1275,12 +1283,14 @@ function cmpInit(){
    `<div class="cv" data-m="rms"><div class="cl">Vel rms</div><div class="cn" id="c${p}r">--</div></div>`
   +`<div class="cv" data-m="pk"><div class="cl">Vel Peak</div><div class="cn" id="c${p}p">--</div></div>`
   +`<div class="cv" data-m="g"><div class="cl">g Peak <span id="c${p}gm">(-- m/s²)</span></div><div class="cn" id="c${p}g">--</div></div>`; // (v37) m/s²는 이름 옆 괄호
-  const c=document.getElementById('cSpec'+p);let drag=false,ctl=false;
-  const set=e=>{
-   C.act=p;const g=C.geom[p];
-   if(g&&g.k1>=g.k0){
-    const f=g.q.lo+(e.clientX-c.getBoundingClientRect().left-g.L)/g.pw*(g.q.hi-g.q.lo);
-    const k=Math.max(g.k0,Math.min(g.k1,Math.round(f/g.df))),two=AK.two(C.am),hasBase=cmpBase()!==null;
+  const c=document.getElementById('cSpec'+p);let drag=false,ctl=false,x0=0,mv=false;
+  const px=e=>e.clientX-c.getBoundingClientRect().left;
+  const set=(x,r)=>{
+   C.act=p;const g=C.geom[p],M=cmpMeta(p);
+   if(g&&M&&g.k1>=g.k0){
+    const at=t=>Math.max(Math.min(g.k1,Math.max(g.k0,M.kc)),Math.min(g.k1,Math.round((g.q.lo+(t-g.L)/g.pw*(g.q.hi-g.q.lo))/g.df))),a=specConv(M.raw,M.fs,M.df);
+    let k=at(x-r);for(let i=k;i<=at(x+r);i++)if(a[i]>a[k])k=i;
+    const two=AK.two(C.am),hasBase=cmpBase()!==null;
     if(ctl&&two&&hasBase&&C.tgt!==2){C.tgt=2;caUI();} // Ctrl(⌘)+클릭 = 두 번째 선
     if(two&&hasBase&&C.tgt===2)C.secHz=k*g.df;
     else if(two&&C.tgt===3&&C.secHz!==null&&C.cur[p]!==null){cmpShiftTo(k);return;}
@@ -1288,9 +1298,9 @@ function cmpInit(){
    }
    cmpDraw();
   };
-  c.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button!==0)return;drag=true;ctl=e.ctrlKey||e.metaKey;try{c.setPointerCapture(e.pointerId);}catch(_){}set(e);});
+  c.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button!==0)return;drag=true;ctl=e.ctrlKey||e.metaKey;try{c.setPointerCapture(e.pointerId);}catch(_){}x0=px(e);mv=false;set(x0,4);});
   c.addEventListener('contextmenu',e=>e.preventDefault());
-  c.addEventListener('pointermove',e=>{if(drag)set(e);});
+  c.addEventListener('pointermove',e=>{if(!drag)return;const x=px(e);if(!mv&&Math.abs(x-x0)<=6)return;mv=true;set(x,1);});
   const end=()=>{drag=false;if(C.aAuto){C.aAuto=false;if(AK.two(C.am)&&C.secHz===null&&cmpBase()!==null){C.tgt=2;caUI();cmpDraw();}}};
   c.addEventListener('pointerup',end);c.addEventListener('pointercancel',end);c.addEventListener('lostpointercapture',end);
   document.querySelector('#cp'+p+' .chd').addEventListener('click',e=>{if(e.target.closest('button'))return;C.act=p;cmpDraw();});
@@ -1421,7 +1431,7 @@ bleBtn(true);
 const CODE=['MO','MI','PI','PO','MS','PS'],POS=['Motor NDE','Motor DE','Pump DE','Pump NDE','M side','P side'],LAY={1:[0,1],2:[0,1,2,3],3:[0,1,4,5,2,3]},DIR=['H','V','A'],Q={r:['Vel rms','mm/s',2],p:['Vel Peak','mm/s',2],g:['g Peak','g',3]},KEY='mini_table'; // 저장 이름은 페이지마다 다르게(같은 주소에 올려도 표가 섞이지 않음)
 const DEV='VIB-MINI';
 const $=id=>document.getElementById(id);
-let M={name:'',q:'p',n:2,sel:0,c:Array(18).fill(null)},view=0,cur=null,G=null;
+let M={name:'',note:'N',q:'p',n:2,sel:0,c:Array(18).fill(null)},view=0,cur=null,G=null;
 // (v44) 표는 이 창이 열려 있는 동안만 보관: 새로고침·블루투스 재접속에는 남고, 창을 닫고 새로 접속하면 빈 표
 try{localStorage.removeItem(KEY);}catch(_){} // v43까지 폰에 계속 남던 표는 지운다
 try{const o=JSON.parse(sessionStorage.getItem(KEY));if(o&&o.c&&(o.c.length===12||o.c.length===18)){M=o;if(!LAY[M.n])M.n=2;while(M.c.length<18)M.c.push(null);}}catch(_){}
@@ -1445,12 +1455,22 @@ function draw(){
  live();drawSp();
 }
 const block=q=>[[`${Q[q][0]} (${Q[q][1]})`,...cols().map(k=>CODE[k]+' '+POS[k])],...DIR.map((d,r)=>[d,...cols().map(col=>num(col*3+r,q))])];
+const note=()=>(M.note||'').trim()||'N'; // (v47) 특기사항: 비우면 N(일반 측정)
+function named(){ // (v47) 설비명이 없으면 저장·복사를 막고 설비명 칸으로 보낸다
+ if(M.name.trim())return true;
+ alert('설비명을 입력하세요.\n설비명이 없으면 저장할 수 없습니다.');
+ $('mtName').classList.add('need');$('mtName').focus();return false;
+}
 function head(){
  const t=order().map(i=>M.c[i]).filter(Boolean).map(c=>c.t),d=new Date(t.length?Math.min(...t):Date.now()),p=n=>String(n).padStart(2,'0');
- return [['설비명',M.name],['측정일시',`${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`]];
+ return [['설비명',M.name],['측정일시',`${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`],['특기사항',note()]];
 }
 $('mtName').value=M.name;
-$('mtName').oninput=e=>{M.name=e.target.value;store();};
+$('mtName').oninput=e=>{M.name=e.target.value;if(M.name.trim())e.target.classList.remove('need');store();};
+$('mtNote').value=note();
+$('mtNote').oninput=e=>{M.note=e.target.value;store();};
+$('mtNote').onfocus=e=>{if(note()==='N')e.target.select();}; // N이면 바로 덮어쓰게
+$('mtNote').onblur=e=>{M.note=e.target.value=note();store();};
 $('mtTbl').onclick=e=>{const td=e.target.closest('td');if(td){M.sel=view=+td.dataset.i;cur=null;store();draw();}};
 document.querySelectorAll('#tabTable [data-q]').forEach(b=>b.onclick=()=>{M.q=b.dataset.q;store();draw();});
 document.querySelectorAll('#tabTable [data-n]').forEach(b=>b.onclick=()=>{ // (v43) 줄여도 값은 지우지 않고 숨긴다
@@ -1473,12 +1493,14 @@ $('mtIn').onclick=()=>{
  store();draw();toast(msg);if(navigator.vibrate)navigator.vibrate(40);
 };
 $('mtDel').onclick=()=>{M.c[M.sel]=null;store();draw();};
-$('mtClr').onclick=()=>{const hid=M.c.filter((c,i)=>c&&!order().includes(i)).length;if(confirm('표와 설비명을 모두 지울까요?'+(hid?`\n(지금 숨겨진 값 ${hid}개도 지워집니다)`:''))){M.name='';M.sel=view=0;cur=null;M.c=Array(18).fill(null);$('mtName').value='';store();draw();}};
+$('mtClr').onclick=()=>{const hid=M.c.filter((c,i)=>c&&!order().includes(i)).length;if(confirm('표·설비명·특기사항을 모두 지울까요?'+(hid?`\n(지금 숨겨진 값 ${hid}개도 지워집니다)`:''))){M.name='';M.note=$('mtNote').value='N';M.sel=view=0;cur=null;M.c=Array(18).fill(null);$('mtName').value='';store();draw();}};
 $('mtCopy').onclick=async()=>{
+ if(!named())return;
  const t=[...head(),...block(M.q)].map(r=>r.join('\t')).join('\n');
  toast(await copyText(t)?`${Q[M.q][0]} 표 복사됨`:'복사 실패');
 };
 $('mtCsv').onclick=()=>{
+ if(!named())return;
  const od=order(),names=od.map(label);
  const rows=[...head(),[],['항목',...names],...Object.keys(Q).map(q=>[`${Q[q][0]} (${Q[q][1]})`,...od.map(i=>num(i,q))])];
  save(rows,'');
@@ -1491,6 +1513,7 @@ function save(rows,tag){
  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),15000);
 }
 $('mtHtml').onclick=()=>{
+ if(!named())return;
  const od=order();
  if(!od.some(i=>M.c[i]&&M.c[i].s)){toast('저장된 스펙트럼이 없습니다');return;}
  const time=head()[1][1];
@@ -1511,7 +1534,7 @@ $('mtHtml').onclick=()=>{
  const esc=t=>t.replace(/[&<>"]/g,x=>'&#'+x.charCodeAt(0)+';');
  const html='<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(M.name||'설비')+' '+time+'</title><style>'+SAVE_CSS
   +'table{width:100%;border-collapse:collapse;table-layout:fixed;text-align:center;font-size:12px;color:var(--mu)}td,th{border:1px solid var(--ln);height:44px;padding:0}th:first-child{width:30px}td{font-size:17px;font-weight:bold;color:#fff}td small{display:block;font-size:10px;font-weight:normal;color:var(--mu)}td.sel{box-shadow:inset 0 0 0 2px var(--cy)}th.pos{background:rgba(127,180,255,.13)}.w6 th:first-child{width:24px}.w6 th.pos{font-size:14px}.w6 td{font-size:15px;letter-spacing:-.3px}td.hot{color:#FF9F1A}td.crit{color:#FF3B4E}iframe{width:100%;height:900px;border:0;display:block}#cmp canvas{height:130px;margin-bottom:6px}#cBar{position:sticky;bottom:0;z-index:5;margin:7px -10px 0;padding:1px 10px 7px;background:#0A1430;border-top:1px solid var(--ln)}#crd b{display:block;font-size:16px;color:#fff}</style></head><body>'
-  +'<h2>'+esc(M.name||'설비명 없음')+'</h2><div class="status">측정일시 '+time+' · '+DEV+'</div>'
+  +'<h2>'+esc(M.name||'설비명 없음')+'</h2><div class="status">측정일시 '+time+' · '+DEV+'</div><div class="status">특기사항 '+esc(note())+'</div>'
   +'<div class="panel"><div class="zrow" style="margin:0 0 8px"><button data-q="r">Vel rms</button><button data-q="p">Vel Peak</button><button data-q="g">g Peak</button></div><table id="t"></table>'
   +'<div class="zrow"><button id="vOne">1점 상세</button><button id="vCmp">H·V·A 비교</button><button id="vMac">기기 비교</button></div></div>'
   +'<iframe id="one"></iframe><div id="cmp" class="panel" style="display:none"><h3 id="ct"></h3><div id="cv"></div>'
